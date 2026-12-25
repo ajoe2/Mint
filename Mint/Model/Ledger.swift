@@ -370,6 +370,19 @@ struct Ledger: Equatable {
         return zip(months, byMonth).map { MonthTotals(month: $0, totals: $1) }
     }
 
+    /// A day in the month or year before the one containing `date`, and one in the month or year
+    /// after it. `earlier` is `nil` when nothing was paid before then, and `later` when `date` is
+    /// in the current one.
+    func neighbors<Item: LedgerItem>(of date: Date, by period: StatsPeriod, _ items: [Item]) -> (earlier: Date?, later: Date?) {
+        guard let range = period.range(containing: date, calendar: calendar) else { return (nil, nil) }
+        let hasEarlier = items.contains { ($0.date ?? .distantFuture) < range.lowerBound }
+        let hasLater = range.upperBound < today
+        return (
+            hasEarlier ? period.moving(date, by: -1, calendar: calendar) : nil,
+            hasLater ? period.moving(date, by: 1, calendar: calendar) : nil
+        )
+    }
+
     /// The instants a range of days covers, from the start of its first day to the start of the
     /// day after its last.
     private func span(of range: ClosedRange<Date>) -> Range<Date> {
@@ -388,17 +401,35 @@ enum StatsPeriod: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .month: "This Month"
-        case .year: "This Year"
+        case .month: "Month"
+        case .year: "Year"
         case .allTime: "All Time"
         }
     }
 
-    /// The days in this period, or `nil` for all time.
-    func range(today: Date, calendar: Calendar) -> ClosedRange<Date>? {
+    /// The month or year containing `date`, like "December 2026" or "2026". `nil` for all time.
+    func name(containing date: Date) -> String? {
         switch self {
-        case .month: Self.dayRange(of: .month, containing: today, calendar: calendar)
-        case .year: Self.dayRange(of: .year, containing: today, calendar: calendar)
+        case .month: DayText.month(date)
+        case .year: DayText.year(date)
+        case .allTime: nil
+        }
+    }
+
+    /// The days in the month or year containing `date`, or `nil` for all time.
+    func range(containing date: Date, calendar: Calendar) -> ClosedRange<Date>? {
+        switch self {
+        case .month: Self.dayRange(of: .month, containing: date, calendar: calendar)
+        case .year: Self.dayRange(of: .year, containing: date, calendar: calendar)
+        case .allTime: nil
+        }
+    }
+
+    /// The date `count` months or years after `date` (before it, when negative), or `nil` for all time.
+    func moving(_ date: Date, by count: Int, calendar: Calendar) -> Date? {
+        switch self {
+        case .month: calendar.date(byAdding: .month, value: count, to: date)
+        case .year: calendar.date(byAdding: .year, value: count, to: date)
         case .allTime: nil
         }
     }

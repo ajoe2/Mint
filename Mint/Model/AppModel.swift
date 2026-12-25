@@ -19,6 +19,8 @@ final class AppModel {
     /// The toolbar search text. Results show in Transactions.
     var searchText = ""
     var transactionFilter = TransactionFilter.all
+    /// A day in the month or year Statistics shows. `nil` for the current one.
+    var statsDay: Date?
     /// True while the welcome screen asks for a starting balance.
     var isSettingUp = false
     /// Bumped to focus the toolbar search field (Edit ▸ Find…).
@@ -43,6 +45,7 @@ final class AppModel {
         adjustingBalance = nil
         searchText = ""
         transactionFilter = .all
+        statsDay = nil
     }
 }
 
@@ -113,6 +116,8 @@ enum TransactionFilter: Hashable {
 /// What the entry editor sheet is showing.
 enum EditorRoute: Hashable, Identifiable {
     case new(EntryKind)
+    /// A new spend that starts unpaid.
+    case newBill
     case edit(Entry)
     case duplicate(Entry)
 
@@ -121,7 +126,7 @@ enum EditorRoute: Hashable, Identifiable {
     /// The entry being edited or copied.
     var entry: Entry? {
         switch self {
-        case .new: nil
+        case .new, .newBill: nil
         case .edit(let entry), .duplicate(let entry): entry
         }
     }

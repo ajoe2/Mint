@@ -32,6 +32,8 @@ Each entry has a status, shown at the right of its row:
 
 Income and subsidies say *received* instead of *paid*; investments say *invested*.
 
+New spending starts as paid today, so a purchase you've already made counts right away. For a bill you still have to pay, add its due date and it becomes unpaid. The other kinds start unpaid.
+
 Click an entry to edit it, click its status mark to change the status and dates, or right-click for **Mark as Paid Today**, **Duplicate** and **Delete**.
 
 **Repeating entries** (rent, paychecks, subscriptions) can repeat weekly, every 2 weeks, monthly, every 3 months or yearly, up to a year ahead. Editing or deleting one asks whether to change just that one or the ones after it too. Repeats already paid or due are left alone.
@@ -40,7 +42,7 @@ Click an entry to edit it, click its status mark to change the status and dates,
 
 - **Overview:** your balance (with **Adjust…** to match your bank), where it'll be in four weeks, its lowest point ahead, and a chart from a month ago to three months out, dotted where it's projected and red below your low-balance limit. Hover over the chart to see the balance on any day, compared with today's. Below: **Overdue** entries, **Coming up** in the next four weeks with your balance after each, and **This month**.
 - **Transactions:** everything in one list: overdue, coming up, undated, then past months. Filter by kind at the top; adjustments show under **All**.
-- **Statistics:** totals by kind, net, and spending by category for this month, this year or all time, plus money in and out for the last 12 months.
+- **Statistics:** totals by kind, net, and spending by category for any month or year, or all time, plus money in and out for the last 12 months. **‹** and **›** go to earlier and later months or years.
 
 Search (⌘F) finds entries by name, category or notes. Press Return to move into the results.
 
@@ -57,7 +59,8 @@ Everything works from the keyboard. **Help → Keyboard Shortcuts** (⌘?) lists
 | Space | Change its status |
 | ⇧⌘C | Mark it paid |
 | ⌘D, Delete | Duplicate, delete |
-| ← → | Switch the Transactions filter or Statistics period |
+| ← → | Switch the Transactions filter, or between Month, Year and All Time in Statistics |
+| ⌘[ ⌘] | Go to the previous or next month or year in Statistics |
 | ⌘1–⌘4 (in the editor) | Pick the kind |
 
 ## Reminders

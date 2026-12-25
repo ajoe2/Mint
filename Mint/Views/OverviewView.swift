@@ -113,7 +113,7 @@ struct OverviewView: View {
                         Text("Add your paycheck and regular bills to see where your balance is heading.")
                         HStack {
                             Button("Add Income") { app.editor = .new(.income) }
-                            Button("Add a Bill") { app.editor = .new(.spend) }
+                            Button("Add a Bill") { app.editor = .newBill }
                         }
                         .buttonBorderShape(.capsule)
                     }
@@ -260,7 +260,7 @@ private struct ThisMonthCard: View {
     let ledger: Ledger
 
     var body: some View {
-        let month = StatsPeriod.month.range(today: ledger.today, calendar: ledger.calendar)
+        let month = StatsPeriod.month.range(containing: ledger.today, calendar: ledger.calendar)
         let paid = ledger.totals(entries, in: month)
         let pending = ledger.pendingTotals(entries, in: month.map { ledger.today...$0.upperBound })
         let monthEnd = paid.net + pending.net

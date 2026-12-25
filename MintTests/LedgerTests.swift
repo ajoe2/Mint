@@ -117,7 +117,7 @@ struct LedgerTests {
     }
 
     @Test func totalsForThisMonth() throws {
-        let october = try #require(StatsPeriod.month.range(today: ledger.today, calendar: ledger.calendar))
+        let october = try #require(StatsPeriod.month.range(containing: ledger.today, calendar: ledger.calendar))
         #expect(october.lowerBound == day(2026, 10, 1))
         #expect(october.upperBound == day(2026, 10, 31))
 
@@ -128,6 +128,36 @@ struct LedgerTests {
         let stillScheduled = ledger.pendingTotals(all, in: ledger.today...october.upperBound)
         #expect(stillScheduled.spending == 450_00)
         #expect(stillScheduled.subsidies == 200_00)
+    }
+
+    /// Statistics goes back to the first month with anything paid, and forward to the current one.
+    @Test func statisticsReachPastMonths() throws {
+        let fromOctober = ledger.neighbors(of: ledger.today, by: .month, all)
+        #expect(fromOctober.later == nil)
+        let earlier = try #require(fromOctober.earlier)
+        let september = try #require(StatsPeriod.month.range(containing: earlier, calendar: ledger.calendar))
+        #expect(september == day(2026, 9, 1)...day(2026, 9, 30))
+        #expect(ledger.totals(all, in: september).spending == 50_00)
+
+        let fromSeptember = ledger.neighbors(of: earlier, by: .month, all)
+        #expect(fromSeptember.earlier == nil)
+        let later = try #require(fromSeptember.later)
+        #expect(StatsPeriod.month.range(containing: later, calendar: ledger.calendar)?.contains(ledger.today) == true)
+    }
+
+    /// On January 1, the month and year that just ended are one step back.
+    @Test func statisticsReachLastYear() throws {
+        let newYear = Ledger(startingBalanceCents: 1_000_00, startDate: day(2026, 10, 1), today: day(2027, 1, 1))
+        let lastYear = try #require(newYear.neighbors(of: newYear.today, by: .year, all).earlier)
+        let range = StatsPeriod.year.range(containing: lastYear, calendar: newYear.calendar)
+        #expect(range == day(2026, 1, 1)...day(2026, 12, 31))
+        #expect(newYear.totals(all, in: range).income == 2_000_00)
+
+        let lastMonth = try #require(newYear.neighbors(of: newYear.today, by: .month, all).earlier)
+        #expect(StatsPeriod.month.range(containing: lastMonth, calendar: newYear.calendar)?.lowerBound == day(2026, 12, 1))
+
+        let allTime = newYear.neighbors(of: newYear.today, by: .allTime, all)
+        #expect(allTime.earlier == nil && allTime.later == nil)
     }
 
     @Test func spendingByCategoryLargestFirst() {

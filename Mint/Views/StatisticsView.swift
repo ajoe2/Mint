@@ -14,6 +14,7 @@ struct StatisticsView: View {
     let adjustments: [BalanceAdjustment]
     let ledger: Ledger
 
+    @Environment(AppModel.self) private var app
     @AppStorage(SettingsKey.statsPeriod) private var period: StatsPeriod = .month
     @FocusState private var isFocused: Bool
 
@@ -35,8 +36,27 @@ struct StatisticsView: View {
         .accessibilityElement(children: .combine)
     }
 
+    /// Goes to the months or years around the one containing `day`. `nil` for all time.
+    private func paging(from day: Date) -> StatsPaging? {
+        guard period != .allTime else { return nil }
+        let (earlier, later) = ledger.neighbors(of: day, by: period, entries)
+        return StatsPaging(
+            unit: period.title,
+            goEarlier: earlier.map { day in { show(day) } },
+            goLater: later.map { day in { show(day) } }
+        )
+    }
+
+    private func show(_ day: Date) {
+        // Once it's back at the current month or year, it follows today again.
+        let isCurrent = period.range(containing: day, calendar: ledger.calendar)?.contains(ledger.today) ?? true
+        app.statsDay = isCurrent ? nil : day
+    }
+
     var body: some View {
-        let range = period.range(today: ledger.today, calendar: ledger.calendar)
+        let day = app.statsDay ?? ledger.today
+        let range = period.range(containing: day, calendar: ledger.calendar)
+        let paging = paging(from: day)
         let totals = ledger.totals(entries, in: range)
         let categories = ledger.spendingByCategory(entries, in: range)
         let adjusted = adjustments
@@ -47,12 +67,15 @@ struct StatisticsView: View {
 
         Page {
             VStack(alignment: .leading, spacing: 20) {
-                HStack {
+                HStack(spacing: 14) {
                     ChoiceBar(
                         label: "Period",
                         choices: StatsPeriod.allCases.map { .init(value: $0, title: $0.title) },
                         selection: $period
                     )
+                    if hasHistory, let paging, let name = period.name(containing: day) {
+                        PeriodPager(name: name, paging: paging)
+                    }
                     Spacer()
                     if hasHistory {
                         HStack(alignment: .firstTextBaseline, spacing: 8) {
@@ -119,7 +142,9 @@ struct StatisticsView: View {
                 }
             }
             .animation(Motion.standard, value: period)
+            .animation(Motion.standard, value: app.statsDay)
         }
+        .focusedSceneValue(\.statsPaging, paging)
         // ← and → change the period without tabbing to it first.
         .focusable(interactions: .edit)
         .focused($isFocused)
@@ -133,6 +158,37 @@ struct StatisticsView: View {
             return .handled
         }
         .onAppear { isFocused = true }
+    }
+}
+
+/// ‹ and › to go to an earlier or later month or year, then the one shown. The buttons come first
+/// so they stay put as the name's length changes.
+private struct PeriodPager: View {
+    let name: String
+    let paging: StatsPaging
+
+    var body: some View {
+        HStack(spacing: 2) {
+            button("Previous \(paging.unit)", symbol: "chevron.left", keys: "⌘[", action: paging.goEarlier)
+            button("Next \(paging.unit)", symbol: "chevron.right", keys: "⌘]", action: paging.goLater)
+            Text(name)
+                .font(.system(.headline, design: .rounded))
+                .lineLimit(1)
+                .padding(.leading, 6)
+        }
+    }
+
+    private func button(_ title: String, symbol: String, keys: String, action: (() -> Void)?) -> some View {
+        Button { action?() } label: {
+            Image(systemName: symbol)
+                .font(.callout.weight(.semibold))
+                .frame(width: 26, height: 26)
+                .contentShape(.rect)
+        }
+        .buttonStyle(.borderless)
+        .disabled(action == nil)
+        .accessibilityLabel(title)
+        .help("\(title) (\(keys))")
     }
 }
 
@@ -152,6 +208,8 @@ private struct CategoryBreakdown: View {
                     } icon: {
                         Image(systemName: EntryKind.spend.symbol(forCategory: category.name))
                             .foregroundStyle(EntryKind.spend.color)
+                            // One width for every symbol, so the names line up.
+                            .frame(width: 22)
                     }
                     Bar(fraction: Double(category.cents) / largest, color: EntryKind.spend.color)
                     Text(Money.format(category.cents))

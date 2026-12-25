@@ -9,20 +9,22 @@ import Foundation
 
 /// The editor's working copy of an entry, applied on Save.
 struct EntryDraft: Equatable {
-    var kind: EntryKind
+    var kind: EntryKind { didSet { updateStartingStatus() } }
     var title = ""
     var amountText = ""
     var category = ""
-    /// New entries start unpaid, with no date.
     var hasDate = false
-    var date: Date
-    var hasDueDate = false
+    var date: Date { didSet { if date != oldValue { hasStartingStatus = false } } }
+    var hasDueDate = false { didSet { updateStartingStatus() } }
     var dueDate: Date
     var notes = ""
     /// `nil` means the entry doesn't repeat.
     var frequency: Frequency?
     var hasEndDate = false
     var endDate: Date
+    /// True for a new entry until you pick a status or date. Until then, its status follows its
+    /// kind and due date.
+    private var hasStartingStatus = false
 
     init(kind: EntryKind, today: Date, calendar: Calendar = .current) {
         let day = calendar.startOfDay(for: today)
@@ -30,16 +32,20 @@ struct EntryDraft: Equatable {
         self.date = day
         self.dueDate = day
         self.endDate = calendar.date(byAdding: .year, value: 1, to: day) ?? day
+        hasStartingStatus = true
+        updateStartingStatus()
     }
 
     init(entry: Entry, today: Date, calendar: Calendar = .current) {
         self.init(kind: entry.kind, today: today, calendar: calendar)
+        // An entry you already have keeps its own status.
+        hasStartingStatus = false
         title = entry.title
         amountText = Money.editingText(fromCents: entry.amountCents)
         category = entry.category
         notes = entry.notes
+        hasDate = entry.date != nil
         if let date = entry.date {
-            hasDate = true
             self.date = date
         }
         if let due = entry.dueDate {
@@ -53,6 +59,13 @@ struct EntryDraft: Equatable {
                 endDate = end
             }
         }
+    }
+
+    /// A new spend that's still to be paid.
+    static func bill(today: Date, calendar: Calendar = .current) -> EntryDraft {
+        var draft = EntryDraft(kind: .spend, today: today, calendar: calendar)
+        draft.setStatus(.unpaid, today: today, calendar: calendar)
+        return draft
     }
 
     var trimmedTitle: String {
@@ -94,6 +107,7 @@ struct EntryDraft: Equatable {
     /// Switches the status, moving the date only if it no longer fits (paid can't be in the
     /// future; scheduled can't be today or earlier).
     mutating func setStatus(_ status: EntryStatus, today: Date, calendar: Calendar = .current) {
+        hasStartingStatus = false
         let today = calendar.startOfDay(for: today)
         switch status {
         case .paid:
@@ -105,6 +119,18 @@ struct EntryDraft: Equatable {
                 date = calendar.startOfDay(for: calendar.date(byAdding: .day, value: 1, to: today) ?? today)
             }
         case .unpaid:
+            hasDate = false
+        }
+    }
+
+    /// Purchases are mostly added after the fact, so new spending starts as paid today. Other kinds
+    /// start unpaid, and so does anything with a due date, like a bill.
+    private mutating func updateStartingStatus() {
+        guard hasStartingStatus else { return }
+        if kind == .spend && !hasDueDate {
+            hasDate = true
+        } else if hasDueDate || frequency == nil {
+            // With neither date, a repeat would have nothing to count from.
             hasDate = false
         }
     }

@@ -43,7 +43,8 @@ struct ShortcutsView: View {
             ("Next or previous filter, in Transactions", ["→", "←"]),
         ]),
         ShortcutGroup(title: "Statistics", shortcuts: [
-            ("Next or previous period", ["→", "←"]),
+            ("Switch between Month, Year and All Time", ["←", "→"]),
+            ("Next or previous month or year", ["⌘]", "⌘["]),
         ]),
         ShortcutGroup(title: "Adding or editing an entry", shortcuts: [
             ("Spend, Income, Investment, Subsidy", ["⌘1", "⌘2", "⌘3", "⌘4"]),

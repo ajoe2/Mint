@@ -56,6 +56,8 @@ struct KeyboardTests {
         #expect(shortcuts["Duplicate…"] == "⌘d")
         #expect(shortcuts["Delete"] == "⌘\u{8}")
         #expect(shortcuts["Delete This and Future Repeats"] == "⌥⌘\u{8}")
+        #expect(shortcuts["Previous Month"] == "⌘[")
+        #expect(shortcuts["Next Month"] == "⌘]")
         #expect(shortcuts["Find…"] == "⌘f")
         #expect(shortcuts["Keyboard Shortcuts"] == "⌘?")
     }

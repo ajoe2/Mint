@@ -27,8 +27,9 @@ struct AppModelTests {
         #expect(app.newEntryKind == .spend)
         app.selection = .transactions
         #expect(app.newEntryKind == .income)
+        app.statsDay = .now
         app.reset()
-        #expect(app.selection == .overview && app.transactionFilter == .all)
+        #expect(app.selection == .overview && app.transactionFilter == .all && app.statsDay == nil)
     }
 
     @Test func sheetsDontStack() {

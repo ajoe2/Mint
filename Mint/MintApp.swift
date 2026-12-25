@@ -71,6 +71,7 @@ struct MintApp: App {
                     .keyboardShortcut("f")
                     .disabled(!app.isBrowsing)
             }
+            StatisticsCommands(app: app)
             EntryCommands()
             HelpCommands()
         }

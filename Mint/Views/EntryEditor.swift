@@ -32,6 +32,7 @@ struct EntryEditor: View {
         // A duplicate starts as an exact copy, including status, dates and repeat.
         let draft = switch route {
         case .new(let kind): EntryDraft(kind: kind, today: ledger.today, calendar: ledger.calendar)
+        case .newBill: EntryDraft.bill(today: ledger.today, calendar: ledger.calendar)
         case .edit(let entry), .duplicate(let entry): EntryDraft(entry: entry, today: ledger.today, calendar: ledger.calendar)
         }
         self._draft = State(initialValue: draft)
@@ -59,6 +60,8 @@ struct EntryEditor: View {
                 }
             }
             .formStyle(.grouped)
+            // The form's own background would cover the bottom of the Name field's border.
+            .scrollContentBackground(.hidden)
             .scrollBounceBehavior(.basedOnSize)
         }
         .frame(width: 460)
@@ -208,7 +211,7 @@ struct EntryEditor: View {
     private func save() {
         guard canSave else { return }
         switch route {
-        case .new, .duplicate:
+        case .new, .newBill, .duplicate:
             let entry = draft.makeEntry(calendar: ledger.calendar)
             context.insert(entry)
             startSeriesIfRepeating(entry)

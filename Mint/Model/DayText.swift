@@ -46,4 +46,9 @@ enum DayText {
     static func month(_ date: Date) -> String {
         date.formatted(.dateTime.month(.wide).year())
     }
+
+    /// "2026"
+    static func year(_ date: Date) -> String {
+        date.formatted(.dateTime.year())
+    }
 }

@@ -55,8 +55,17 @@ struct SelectedEntry {
     let deleteFuture: () -> Void
 }
 
+/// Goes to an earlier or later month or year in Statistics. Each is `nil` when there's none.
+struct StatsPaging {
+    /// "Month" or "Year".
+    let unit: String
+    let goEarlier: (() -> Void)?
+    let goLater: (() -> Void)?
+}
+
 extension FocusedValues {
     @Entry var selectedEntry: SelectedEntry?
+    @Entry var statsPaging: StatsPaging?
 }
 
 extension View {
@@ -202,6 +211,25 @@ struct EntryCommands: Commands {
         return selected.isPaid
             ? EntryActions.uncompleteTitle(for: selected.entry.kind)
             : EntryActions.completeTitle(for: selected.entry.kind)
+    }
+}
+
+/// View ▸ Next and Previous Month, or Year, for Statistics. ⌘[ and ⌘] go back and forward, as in Finder.
+struct StatisticsCommands: Commands {
+    let app: AppModel
+    @FocusedValue(\.statsPaging) private var paging
+
+    var body: some Commands {
+        CommandGroup(after: .sidebar) {
+            let unit = paging?.unit ?? StatsPeriod.month.title
+            Divider()
+            Button("Next \(unit)") { paging?.goLater?() }
+                .keyboardShortcut("]")
+                .disabled(!app.isBrowsing || paging?.goLater == nil)
+            Button("Previous \(unit)") { paging?.goEarlier?() }
+                .keyboardShortcut("[")
+                .disabled(!app.isBrowsing || paging?.goEarlier == nil)
+        }
     }
 }
 
