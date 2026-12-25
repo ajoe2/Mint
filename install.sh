@@ -39,7 +39,7 @@ if is_running; then
     fi
 fi
 
-echo "Installing to $INSTALLED_APP…"
+echo "Installing to ${INSTALLED_APP}…"
 rm -rf "$INSTALLED_APP"
 ditto "$BUILT_APP" "$INSTALLED_APP"
 # A fresh modification date makes macOS pick up icon changes.
