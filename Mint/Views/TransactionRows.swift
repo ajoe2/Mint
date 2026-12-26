@@ -21,7 +21,6 @@ struct EntryRowView<Trailing: View>: View {
     @Environment(AppModel.self) private var app
     @Environment(\.modelContext) private var context
     @Environment(RowSelection.self) private var selection: RowSelection?
-    @State private var isHovering = false
     @State private var isShowingStatusAlone = false
 
     init(entry: Entry, ledger: Ledger, balanceAfter: Int? = nil, @ViewBuilder trailing: () -> Trailing = { EmptyView() }) {
@@ -50,10 +49,6 @@ struct EntryRowView<Trailing: View>: View {
                 isShowingStatusAlone = isShowing
             }
         }
-    }
-
-    private var isSelected: Bool {
-        selection?.isSelected(entry) ?? false
     }
 
     var body: some View {
@@ -104,21 +99,8 @@ struct EntryRowView<Trailing: View>: View {
             .frame(minWidth: Theme.rowAmountWidth, alignment: .trailing)
             trailing
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 10)
-        .background {
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .fill(isSelected ? Color.accentColor.opacity(0.16) : Color.primary.opacity(isHovering ? 0.04 : 0))
-                .padding(4)
-        }
-        .contentShape(.rect)
-        .onHover { isHovering = $0 }
-        .onTapGesture {
-            selection?.selected = entry.persistentModelID
-            actions.edit(entry)
-        }
+        .selectableRow(entry) { actions.edit(entry) }
         .contextMenu { actions.menu(for: entry) }
-        .id(entry.persistentModelID)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(accessibilityLabel(mark))
         .accessibilityAddTraits(.isButton)
@@ -151,6 +133,41 @@ struct EntryRowView<Trailing: View>: View {
             parts.append("balance after, \(Money.format(balanceAfter))")
         }
         return parts.joined(separator: ", ")
+    }
+}
+
+extension View {
+    /// What makes a row for `entry` one you can click or move to with the arrow keys: its padding,
+    /// its highlight, and `onClick`.
+    func selectableRow(_ entry: Entry, onClick: @escaping () -> Void) -> some View {
+        modifier(SelectableRow(entry: entry, onClick: onClick))
+    }
+}
+
+private struct SelectableRow: ViewModifier {
+    let entry: Entry
+    let onClick: () -> Void
+
+    @Environment(RowSelection.self) private var selection: RowSelection?
+    @State private var isHovering = false
+
+    func body(content: Content) -> some View {
+        let isSelected = selection?.isSelected(entry) ?? false
+        content
+            .padding(.horizontal, 14)
+            .padding(.vertical, 10)
+            .background {
+                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    .fill(isSelected ? Color.accentColor.opacity(0.16) : Color.primary.opacity(isHovering ? 0.04 : 0))
+                    .padding(4)
+            }
+            .contentShape(.rect)
+            .onHover { isHovering = $0 }
+            .onTapGesture {
+                selection?.selected = entry.persistentModelID
+                onClick()
+            }
+            .id(entry.persistentModelID)
     }
 }
 

@@ -51,6 +51,7 @@ Click an entry to edit it, click its status mark to change the status and dates,
 - **Overview:** what's free to spend, your balance (with **Adjust…** to match your bank), where it'll be in four weeks, and a chart from a month ago to three months out, dotted where it's projected and red below your low-balance limit. The ring marks its lowest point ahead. Hover over the chart to see the balance on any day, compared with today's. Below: **Overdue** entries, **Coming up** in the next four weeks with your balance after each, and **This month**.
 - **Transactions:** everything in one list: overdue, coming up, undated, then past months. Filter by kind at the top; adjustments show under **All**.
 - **Statistics:** totals by kind, net, and spending by category for any month or year, or all time, plus money in and out for the last 12 months. **‹** and **›** go to earlier and later months or years, and clicking a month in the chart shows it.
+- **Repeats:** rent, paychecks, subscriptions and everything else that repeats, once each with when it's next, and what your fixed costs come to in a month. Click one to change or delete it from the next one on. Earlier ones stay as they are.
 
 Search (⌘F) finds entries by name, category or notes. Press Return to move into the results.
 
@@ -60,8 +61,8 @@ Everything works from the keyboard. **Help → Keyboard Shortcuts** (⌘?) lists
 
 | Keys | Action |
 |------|--------|
-| ⌘N | New entry |
-| ⌘1–⌘3, ⇧⌘] / ⇧⌘[ | Switch screens |
+| ⌘N | New entry (a new repeat, in Repeats) |
+| ⌘1–⌘4, ⇧⌘] / ⇧⌘[ | Switch screens |
 | ↑ ↓, ⌘↑ ⌘↓ | Move between entries, or jump to the first and last |
 | Return | Edit the selected entry |
 | Space | Change its status |

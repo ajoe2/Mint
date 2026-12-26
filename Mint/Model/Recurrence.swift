@@ -27,6 +27,21 @@ enum Frequency: String, CaseIterable, Identifiable {
         }
     }
 
+    private var timesAYear: Int {
+        switch self {
+        case .weekly: 52
+        case .biweekly: 26
+        case .monthly: 12
+        case .quarterly: 4
+        case .yearly: 1
+        }
+    }
+
+    /// What `cents` each time comes to in a month, averaged over a year.
+    func monthlyCents(_ cents: Int) -> Int {
+        (cents * timesAYear + 6) / 12
+    }
+
     /// The date `occurrences` repeats after `date` (before it, when negative).
     ///
     /// Pass the series' anchor, not the previous occurrence, so a series starting Jan 31 lands

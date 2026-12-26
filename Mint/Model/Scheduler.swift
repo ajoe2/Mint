@@ -10,8 +10,9 @@ import SwiftData
 
 /// Starting, extending, editing, and ending repeating series.
 enum Scheduler {
-    /// Repeating entries are created this many days ahead.
-    private static let horizonDays = 365
+    /// Repeating entries are created this many days ahead. A year and a day, so a yearly one always
+    /// has its next, even across a leap day.
+    private static let horizonDays = 366
 
     private static func horizon(from today: Date, calendar: Calendar = .current) -> Date {
         calendar.date(byAdding: .day, value: horizonDays, to: calendar.startOfDay(for: today)) ?? today

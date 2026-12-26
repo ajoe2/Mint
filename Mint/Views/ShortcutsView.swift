@@ -22,7 +22,7 @@ struct ShortcutsView: View {
         ShortcutGroup(title: "Anywhere", shortcuts: [
             ("New entry", ["⌘N"]),
             ("Adjust balance", ["⇧⌘B"]),
-            ("Overview, Transactions, Statistics", ["⌘1", "⌘2", "⌘3"]),
+            ("Overview, Transactions, Statistics, Repeats", ["⌘1", "⌘2", "⌘3", "⌘4"]),
             ("Next or previous tab", ["⇧⌘]", "⇧⌘[", "⌥⌘→", "⌥⌘←", "⌃⇥", "⌃⇧⇥"]),
             ("Search", ["⌘F"]),
             ("Go from search to the results", ["↩"]),
@@ -45,6 +45,11 @@ struct ShortcutsView: View {
         ShortcutGroup(title: "Statistics", shortcuts: [
             ("Switch between Month, Year and All Time", ["←", "→"]),
             ("Next or previous month or year", ["⌘]", "⌘["]),
+        ]),
+        ShortcutGroup(title: "Repeats", shortcuts: [
+            ("New repeat", ["⌘N"]),
+            ("Change it from the next one on", ["↩", "⌘O"]),
+            ("Delete it from the next one on", ["⌫", "⌘⌫"]),
         ]),
         ShortcutGroup(title: "Adding or editing an entry", shortcuts: [
             ("Spend, Income, Investment, Subsidy", ["⌘1", "⌘2", "⌘3", "⌘4"]),

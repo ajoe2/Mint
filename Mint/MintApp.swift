@@ -98,7 +98,7 @@ struct FileCommands: Commands {
     var body: some Commands {
         CommandGroup(replacing: .newItem) {
             Group {
-                Button("New Entry…") { app.editor = .new(app.newEntryKind) }
+                Button("New Entry…") { app.editor = app.newEntry }
                     .keyboardShortcut("n")
                 Button("Adjust Balance…") { app.adjustingBalance = .main }
                 .keyboardShortcut("b", modifiers: [.command, .shift])

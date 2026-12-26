@@ -32,6 +32,8 @@ struct EntryEditor: View {
         let draft = switch route {
         case .new(let kind): EntryDraft(kind: kind, today: ledger.today, calendar: ledger.calendar)
         case .newBill: EntryDraft.bill(today: ledger.today, calendar: ledger.calendar)
+        case .newRepeat: EntryDraft.monthly(today: ledger.today, calendar: ledger.calendar)
+        case .editRepeat(let entry): EntryDraft(repeatFrom: entry, today: ledger.today, calendar: ledger.calendar)
         case .edit(let entry), .duplicate(let entry): EntryDraft(entry: entry, today: ledger.today, calendar: ledger.calendar)
         }
         self._draft = State(initialValue: draft)
@@ -39,7 +41,15 @@ struct EntryEditor: View {
     }
 
     private var editedEntry: Entry? {
-        if case .edit(let entry) = route { entry } else { nil }
+        switch route {
+        case .edit(let entry), .editRepeat(let entry): entry
+        case .new, .newBill, .newRepeat, .duplicate: nil
+        }
+    }
+
+    /// Opened from Repeats, so changes are for the whole repeat from this entry on.
+    private var isEditingRepeat: Bool {
+        if case .editRepeat = route { true } else { false }
     }
 
     /// A repeat needs a date to count from, unless it's the rule the entry already had.
@@ -185,7 +195,9 @@ struct EntryEditor: View {
         } footer: {
             if let frequency = draft.frequency {
                 Group {
-                    if let start = draft.repeatStart {
+                    if isEditingRepeat, let start = original.repeatStart {
+                        Text("Repeats \(frequency.title.lowercased()). Changes apply from \(DayText.full(start)) on.")
+                    } else if let start = draft.repeatStart {
                         Text("Repeats \(frequency.title.lowercased()) from \(DayText.full(start)).")
                     } else {
                         Text("Add a date or a due date for the repeats to count from.")
@@ -222,13 +234,13 @@ struct EntryEditor: View {
     private func save() {
         guard canSave else { return }
         switch route {
-        case .new, .newBill, .duplicate:
+        case .new, .newBill, .newRepeat, .duplicate:
             let entry = draft.makeEntry(calendar: ledger.calendar)
             context.insert(entry)
             startSeriesIfRepeating(entry)
             finish()
 
-        case .edit(let entry):
+        case .edit(let entry), .editRepeat(let entry):
             // Undo can delete the entry while its editor is open.
             guard route.isAvailable, draft != original else {
                 dismiss()
@@ -238,12 +250,12 @@ struct EntryEditor: View {
                 draft.apply(to: entry, calendar: ledger.calendar)
                 startSeriesIfRepeating(entry)
                 finish()
-            } else if draft.hasSameRepeatRule(as: original) {
+            } else if !isEditingRepeat && draft.hasSameRepeatRule(as: original) {
                 isChoosingSaveScope = true
             } else {
                 // A new repeat rule can only apply going forward.
                 Scheduler.updateThisAndFuture(entry, with: draft, in: context, today: ledger.today, calendar: ledger.calendar)
-                finish()
+                finish(isEditingRepeat ? "Edit Repeats" : nil)
             }
         }
     }
@@ -265,7 +277,10 @@ struct EntryEditor: View {
             dismiss()
             return
         }
-        if entry.isRepeating {
+        if isEditingRepeat {
+            Scheduler.deleteThisAndFuture(entry, in: context, today: ledger.today, calendar: ledger.calendar)
+            finish("Delete Repeats")
+        } else if entry.isRepeating {
             isChoosingDeleteScope = true
         } else {
             context.delete(entry)

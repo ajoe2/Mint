@@ -38,6 +38,11 @@ final class AppModel {
         selection == .transactions ? transactionFilter.entryKind ?? .spend : .spend
     }
 
+    /// What New Entry opens: a repeat while Repeats shows, or else an entry of `newEntryKind`.
+    var newEntry: EditorRoute {
+        selection == .repeats ? .newRepeat : .new(newEntryKind)
+    }
+
     /// Returns to Overview with nothing open, after Settings erases everything.
     func reset() {
         selection = .overview
@@ -70,11 +75,12 @@ extension AppModel {
     }
 }
 
-/// The three tabs.
+/// The tabs, in order.
 enum Screen: String, CaseIterable, Identifiable {
     case overview
     case transactions
     case statistics
+    case repeats
 
     var id: String { rawValue }
 
@@ -83,6 +89,7 @@ enum Screen: String, CaseIterable, Identifiable {
         case .overview: "Overview"
         case .transactions: "Transactions"
         case .statistics: "Statistics"
+        case .repeats: "Repeats"
         }
     }
 
@@ -118,7 +125,11 @@ enum EditorRoute: Hashable, Identifiable {
     case new(EntryKind)
     /// A new spend that starts unpaid.
     case newBill
+    /// A new spend that repeats monthly.
+    case newRepeat
     case edit(Entry)
+    /// The repeat an entry is part of, from that entry on.
+    case editRepeat(Entry)
     case duplicate(Entry)
 
     var id: Self { self }
@@ -126,8 +137,8 @@ enum EditorRoute: Hashable, Identifiable {
     /// The entry being edited or copied.
     var entry: Entry? {
         switch self {
-        case .new, .newBill: nil
-        case .edit(let entry), .duplicate(let entry): entry
+        case .new, .newBill, .newRepeat: nil
+        case .edit(let entry), .editRepeat(let entry), .duplicate(let entry): entry
         }
     }
 

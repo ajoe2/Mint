@@ -351,6 +351,8 @@ struct Bar: View {
     let fraction: Double
     var pending: Double = 0
     let color: Color
+    /// For a stretch that isn't more of the same.
+    var pendingColor: Color?
 
     var body: some View {
         GeometryReader { proxy in
@@ -359,7 +361,7 @@ struct Bar: View {
             ZStack(alignment: .leading) {
                 Capsule().fill(Color.primary.opacity(0.07))
                 if pending > 0 {
-                    Capsule().fill(color.opacity(0.35)).frame(width: max(total, 6))
+                    Capsule().fill(pendingColor ?? color.opacity(0.35)).frame(width: max(total, 6))
                 }
                 if fraction > 0 {
                     Capsule().fill(color.gradient).frame(width: max(solid, 6))

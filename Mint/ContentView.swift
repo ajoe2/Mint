@@ -124,6 +124,8 @@ private struct MainView: View {
                     TransactionsView(entries: entries, adjustments: adjustments, ledger: ledger)
                 case .statistics:
                     StatisticsView(entries: entries, adjustments: adjustments, ledger: ledger)
+                case .repeats:
+                    RepeatsView(entries: entries, ledger: ledger)
                 }
             }
             // Clicks and every shortcut fade from one tab to the next.
@@ -133,7 +135,7 @@ private struct MainView: View {
             .toolbar {
                 ToolbarItem(placement: .principal) {
                     // Mint's own selector, not the system one, so the highlight slides when a
-                    // shortcut changes the tab, not only when it's clicked. ⌘1–⌘3 already move
+                    // shortcut changes the tab, not only when it's clicked. ⌘1–⌘4 already move
                     // between tabs, so it stays out of the Tab order.
                     ChoiceBar(
                         label: "Section",
@@ -145,7 +147,7 @@ private struct MainView: View {
                 }
                 ToolbarItem(placement: .primaryAction) {
                     Button("Add Entry", systemImage: "plus") {
-                        app.editor = .new(app.newEntryKind)
+                        app.editor = app.newEntry
                     }
                     .help("Add an entry (⌘N)")
                 }

@@ -139,6 +139,37 @@ struct KeyboardTests {
         #expect(app.editor == nil)
     }
 
+    /// Each row in Repeats stands for the whole repeat, from the next one on.
+    @Test func repeatsWorkFromTheKeyboard() throws {
+        let ledger = Ledger(checkpoints: [], today: .now)
+        let (app, context, window, press) = try appWindow(showing: .repeats) { context in
+            context.insert(BalanceAdjustment(day: ledger.addingDays(-30, to: ledger.today), amountCents: 2_450_00, baseCents: 2_450_00))
+            for (title, cents) in [("Music", 11_99), ("Rent", 1_650_00)] {
+                let first = Entry(kind: .spend, title: title, amountCents: cents, date: ledger.addingDays(-3, to: ledger.today))
+                context.insert(first)
+                Scheduler.startSeries(with: first, frequency: .monthly, endDate: nil, in: context, today: ledger.today)
+            }
+        }
+        defer { window.close() }
+
+        // Rent costs the most, so it's first.
+        press(down, 125)
+        press("\r", 36)
+        guard case .editRepeat(let next) = app.editor else {
+            Issue.record("Return didn't open the repeat")
+            return
+        }
+        #expect(next.title == "Rent" && next.date ?? .distantPast > ledger.today)
+        app.editor = nil
+        RunLoop.main.run(until: .now + 1)
+
+        // Delete ends it, and leaves what's paid and the other repeat alone.
+        press("\u{7F}", 51)
+        let left = try context.fetch(FetchDescriptor<Entry>())
+        #expect(left.filter { $0.title == "Rent" }.map(\.date) == [ledger.addingDays(-3, to: ledger.today)])
+        #expect(left.count { $0.title == "Music" } > 1)
+    }
+
     @Test func tabShortcutsSwitchScreens() throws {
         let (app, _, window, _) = try appWindow(showing: .overview)
         defer { window.close() }
@@ -160,13 +191,15 @@ struct KeyboardTests {
         #expect(app.selection == .transactions)
         press("\t", 48, .control)
         #expect(app.selection == .statistics)
+        press("\t", 48, .control)
+        #expect(app.selection == .repeats)
         // Both wrap around, like tabs in Safari.
         press("\t", 48, .control)
         #expect(app.selection == .overview)
         press(left, 123, arrow)
-        #expect(app.selection == .statistics)
+        #expect(app.selection == .repeats)
         press(backTab, 48, [.control, .shift])
-        #expect(app.selection == .transactions)
+        #expect(app.selection == .statistics)
     }
 
     @Test func arrowsFlipThroughFiltersAndPeriods() throws {

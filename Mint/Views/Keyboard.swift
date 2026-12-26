@@ -48,8 +48,9 @@ struct SelectedEntry {
     let entry: Entry
     let isPaid: Bool
     let edit: () -> Void
-    let changeStatus: () -> Void
-    let togglePaid: () -> Void
+    /// `nil` in Repeats, along with `togglePaid`, since a repeat has no status of its own.
+    let changeStatus: (() -> Void)?
+    let togglePaid: (() -> Void)?
     let duplicate: () -> Void
     let delete: () -> Void
     let deleteFuture: () -> Void
@@ -72,9 +73,17 @@ extension View {
     /// Lets the keyboard move through `entries`, this page's rows in display order. The page is one
     /// Tab stop: ↑ and ↓ move the selection, ⌘↑ and ⌘↓ (or Home and End) jump to the ends, Esc clears it, and
     /// Return, Space and Delete act on the selected entry like the Entry menu.
-    /// `onSideways` handles ← (-1) and → (+1) on pages with a choice to flip through.
-    func keyboardRows(_ entries: [Entry], selection: RowSelection, ledger: Ledger, onSideways: ((Int) -> Void)? = nil) -> some View {
-        modifier(KeyboardRows(entries: entries, selection: selection, ledger: ledger, onSideways: onSideways))
+    /// With `actsOnRepeats`, each row stands for a whole repeat from that entry on, so editing and
+    /// deleting do the same to all of them. `onSideways` handles ← (-1) and → (+1) on pages with a
+    /// choice to flip through.
+    func keyboardRows(
+        _ entries: [Entry],
+        selection: RowSelection,
+        ledger: Ledger,
+        actsOnRepeats: Bool = false,
+        onSideways: ((Int) -> Void)? = nil
+    ) -> some View {
+        modifier(KeyboardRows(entries: entries, selection: selection, ledger: ledger, actsOnRepeats: actsOnRepeats, onSideways: onSideways))
     }
 }
 
@@ -82,6 +91,7 @@ private struct KeyboardRows: ViewModifier {
     let entries: [Entry]
     let selection: RowSelection
     let ledger: Ledger
+    let actsOnRepeats: Bool
     let onSideways: ((Int) -> Void)?
 
     @Environment(AppModel.self) private var app
@@ -113,10 +123,10 @@ private struct KeyboardRows: ViewModifier {
                     onSideways(press.key == .leftArrow ? -1 : 1)
                     return .handled
                 }
-                .onKeyPress(.return) { perform { $0.edit() } }
-                .onKeyPress(.space) { perform { $0.changeStatus() } }
+                .onKeyPress(.return) { perform(selectedEntry?.edit) }
+                .onKeyPress(.space) { perform(selectedEntry?.changeStatus) }
                 // The Delete key sends U+007F, which SwiftUI's `.delete` (U+0008) doesn't match.
-                .onKeyPress(keys: [.delete, .deleteForward, KeyEquivalent("\u{7F}")]) { _ in perform { $0.delete() } }
+                .onKeyPress(keys: [.delete, .deleteForward, KeyEquivalent("\u{7F}")]) { _ in perform(selectedEntry?.delete) }
                 .onExitCommand { selection.selected = nil }
                 .focusedValue(\.selectedEntry, selectedEntry)
                 .onChange(of: isFocused, initial: true) { selection.isActive = isFocused }
@@ -143,9 +153,9 @@ private struct KeyboardRows: ViewModifier {
         withAnimation(Motion.quick) { proxy.scrollTo(id) }
     }
 
-    private func perform(_ action: (SelectedEntry) -> Void) -> KeyPress.Result {
-        guard let selectedEntry else { return .ignored }
-        action(selectedEntry)
+    private func perform(_ action: (() -> Void)?) -> KeyPress.Result {
+        guard let action else { return .ignored }
+        action()
         return .handled
     }
 
@@ -155,24 +165,25 @@ private struct KeyboardRows: ViewModifier {
         let isPaid = ledger.status(of: entry) == .paid
         // Like Mail, finishing with an entry moves the selection to the next row (or the previous one at the end).
         let moveOn = { selection.selected = RowSelection.neighbor(of: id, in: ids) }
+        let deleteFuture = {
+            moveOn()
+            actions.deleteThisAndFuture(entry)
+        }
         return SelectedEntry(
             entry: entry,
             isPaid: isPaid,
-            edit: { actions.edit(entry) },
-            changeStatus: { selection.statusPopover = id },
-            togglePaid: {
+            edit: { actsOnRepeats ? actions.editRepeat(entry) : actions.edit(entry) },
+            changeStatus: actsOnRepeats ? nil : { selection.statusPopover = id },
+            togglePaid: actsOnRepeats ? nil : {
                 moveOn()
                 if isPaid { actions.uncomplete(entry) } else { actions.complete(entry) }
             },
             duplicate: { actions.duplicate(entry) },
-            delete: {
+            delete: actsOnRepeats ? deleteFuture : {
                 moveOn()
                 actions.delete(entry)
             },
-            deleteFuture: {
-                moveOn()
-                actions.deleteThisAndFuture(entry)
-            }
+            deleteFuture: deleteFuture
         )
     }
 }
@@ -187,12 +198,14 @@ struct EntryCommands: Commands {
                 // Return and Space also work in the list. Menus use ⌘O (Open) and ⌘I (Get Info), as in Finder and Mail.
                 Button("Edit…") { selected?.edit() }
                     .keyboardShortcut("o")
-                Button("Change Status…") { selected?.changeStatus() }
+                Button("Change Status…") { selected?.changeStatus?() }
                     .keyboardShortcut("i")
+                    .disabled(selected?.changeStatus == nil)
                 Divider()
                 // Like Mark as Completed in Reminders.
-                Button(toggleTitle) { selected?.togglePaid() }
+                Button(toggleTitle) { selected?.togglePaid?() }
                     .keyboardShortcut("c", modifiers: [.command, .shift])
+                    .disabled(selected?.togglePaid == nil)
                 Button("Duplicate…") { selected?.duplicate() }
                     .keyboardShortcut("d")
                 Divider()

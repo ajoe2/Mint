@@ -63,6 +63,25 @@ struct EntryDraft: Equatable {
         }
     }
 
+    /// The repeat `entry` is part of, from `entry` on: its dates, with everything else from the
+    /// repeat itself, since an entry can be changed by itself.
+    init(repeatFrom entry: Entry, today: Date, calendar: Calendar = .current) {
+        self.init(entry: entry, today: today, calendar: calendar)
+        guard let series = entry.series else { return }
+        kind = EntryKind(rawValue: series.kindRaw) ?? kind
+        title = series.title
+        amountText = Money.editingText(fromCents: series.amountCents)
+        category = series.category
+        notes = series.notes
+    }
+
+    /// A new spend that repeats monthly.
+    static func monthly(today: Date, calendar: Calendar = .current) -> EntryDraft {
+        var draft = EntryDraft(kind: .spend, today: today, calendar: calendar)
+        draft.frequency = .monthly
+        return draft
+    }
+
     /// A new spend that's still to be paid.
     static func bill(today: Date, calendar: Calendar = .current) -> EntryDraft {
         var draft = EntryDraft(kind: .spend, today: today, calendar: calendar)

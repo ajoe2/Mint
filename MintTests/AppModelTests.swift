@@ -13,8 +13,8 @@ import Testing
 struct AppModelTests {
     @Test func tabsCycleAndWrap() {
         #expect(Screen.overview.moved(by: 1) == .transactions)
-        #expect(Screen.statistics.moved(by: 1) == .overview)
-        #expect(Screen.overview.moved(by: -1) == .statistics)
+        #expect(Screen.repeats.moved(by: 1) == .overview)
+        #expect(Screen.overview.moved(by: -1) == .repeats)
     }
 
     @Test func filtersListEveryKind() {
@@ -27,6 +27,9 @@ struct AppModelTests {
         #expect(app.newEntryKind == .spend)
         app.selection = .transactions
         #expect(app.newEntryKind == .income)
+        #expect(app.newEntry == .new(.income))
+        app.selection = .repeats
+        #expect(app.newEntry == .newRepeat)
         app.statsDay = .now
         app.reset()
         #expect(app.selection == .overview && app.transactionFilter == .all && app.statsDay == nil)

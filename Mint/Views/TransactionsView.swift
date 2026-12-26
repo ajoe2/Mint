@@ -73,7 +73,7 @@ struct TransactionsView: View {
                     } description: {
                         Text("Add what you spend, earn, invest, or receive, and it shows up here.")
                     } actions: {
-                        Button("Add Entry") { app.editor = .new(app.newEntryKind) }
+                        Button("Add Entry") { app.editor = app.newEntry }
                     }
                     .frame(maxWidth: .infinity)
                 } else if isEmpty {

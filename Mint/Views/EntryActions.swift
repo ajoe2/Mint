@@ -18,6 +18,11 @@ struct EntryActions {
         app.editor = .edit(entry)
     }
 
+    /// Changes the repeat `entry` is part of, from `entry` on.
+    func editRepeat(_ entry: Entry) {
+        app.editor = .editRepeat(entry)
+    }
+
     func duplicate(_ entry: Entry) {
         app.editor = .duplicate(entry)
     }
@@ -58,6 +63,15 @@ struct EntryActions {
         case .income, .subsidy: "Mark as Not Received"
         case .investment: "Mark as Not Invested"
         }
+    }
+
+    /// Right-click menu items for a repeat, whose next entry is `entry`.
+    @ViewBuilder
+    func repeatMenu(for entry: Entry) -> some View {
+        Button("Edit…", systemImage: "pencil") { editRepeat(entry) }
+        Button("Duplicate…", systemImage: "plus.square.on.square") { duplicate(entry) }
+        Divider()
+        Button("Delete", systemImage: "trash", role: .destructive) { deleteThisAndFuture(entry) }
     }
 
     /// Right-click menu items for an entry.

@@ -22,7 +22,8 @@ struct LedgerEntry: LedgerItem, Equatable {
     let category: String
     let notes: String
     let createdAt: Date
-    let isRepeating: Bool
+    /// The repeat it's part of, if any.
+    let seriesID: PersistentIdentifier?
 
     init(_ entry: Entry) {
         self.entry = entry
@@ -34,8 +35,9 @@ struct LedgerEntry: LedgerItem, Equatable {
         category = entry.category
         notes = entry.notes
         createdAt = entry.createdAt
-        isRepeating = entry.isRepeating
+        seriesID = entry.series?.persistentModelID
     }
 
     var id: PersistentIdentifier { entry.persistentModelID }
+    var isRepeating: Bool { seriesID != nil }
 }
