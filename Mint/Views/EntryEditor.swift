@@ -12,8 +12,7 @@ import SwiftUI
 struct EntryEditor: View {
     let route: EditorRoute
     let ledger: Ledger
-    /// Category suggestions for each kind, most used first.
-    let categories: [EntryKind: [String]]
+    let suggestions: EntrySuggestions
 
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
@@ -24,10 +23,10 @@ struct EntryEditor: View {
     @State private var isChoosingDeleteScope = false
     @FocusState private var isAmountFocused: Bool
 
-    init(route: EditorRoute, ledger: Ledger, categories: [EntryKind: [String]]) {
+    init(route: EditorRoute, ledger: Ledger, suggestions: EntrySuggestions) {
         self.route = route
         self.ledger = ledger
-        self.categories = categories
+        self.suggestions = suggestions
 
         // A duplicate starts as an exact copy, including status, dates and repeat.
         let draft = switch route {
@@ -142,6 +141,12 @@ struct EntryEditor: View {
             TextField("Name", text: $draft.title, prompt: Text(draft.kind.titlePrompt))
                 .textFieldStyle(.roundedBorder)
                 .controlSize(.large)
+                .textInputSuggestions(suggestions.names(for: draft.kind, matching: draft.title), id: \.self) { suggestion in
+                    Label(suggestion.name, systemImage: draft.kind.symbol(forCategory: suggestion.category))
+                        .textInputCompletion(suggestion.name)
+                }
+                .onChange(of: draft.title, fillCategory)
+                .onChange(of: draft.kind, fillCategory)
 
             if !draft.amountText.isEmpty && (draft.amountCents ?? 0) <= 0 {
                 Text("Enter an amount greater than zero, like \(Money.typingExample(12_50)).")
@@ -155,11 +160,11 @@ struct EntryEditor: View {
 
     private var detailsSection: some View {
         Section {
-            let suggestions = (categories[draft.kind] ?? draft.kind.defaultCategories).filter {
+            let categories = suggestions.categories(for: draft.kind).filter {
                 draft.category.isEmpty || ($0.localizedStandardContains(draft.category) && $0 != draft.category)
             }
             TextField("Category", text: $draft.category, prompt: Text("None"))
-                .textInputSuggestions(suggestions, id: \.self) { suggestion in
+                .textInputSuggestions(categories, id: \.self) { suggestion in
                     Text(suggestion).textInputCompletion(suggestion)
                 }
 
@@ -190,6 +195,12 @@ struct EntryEditor: View {
                 .foregroundStyle(.secondary)
             }
         }
+    }
+
+    /// A new entry goes under the category its name usually has.
+    private func fillCategory() {
+        guard editedEntry == nil else { return }
+        draft.fillCategory(suggestions.usualCategory(for: draft.kind, named: draft.title))
     }
 
     /// Picking a repeat for an entry with no dates turns on a due date (today by default) to count from.

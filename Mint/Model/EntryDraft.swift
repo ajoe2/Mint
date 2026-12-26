@@ -22,6 +22,8 @@ struct EntryDraft: Equatable {
     var frequency: Frequency?
     var hasEndDate = false
     var endDate: Date
+    /// The category filled in from the name.
+    private var filledCategory = ""
     /// True for a new entry until you pick a status or date. Until then, its status follows its
     /// kind and due date.
     private var hasStartingStatus = false
@@ -133,6 +135,14 @@ struct EntryDraft: Equatable {
             // With neither date, a repeat would have nothing to count from.
             hasDate = false
         }
+    }
+
+    /// Puts the entry under `category`, the one its name usually has, or takes that back if the name
+    /// has changed. Leaves a category you picked alone.
+    mutating func fillCategory(_ category: String?) {
+        guard self.category == filledCategory else { return }
+        filledCategory = category ?? ""
+        self.category = filledCategory
     }
 
     /// The date and due date to store on `entry`. Unchanged dates keep their exact stored value, so

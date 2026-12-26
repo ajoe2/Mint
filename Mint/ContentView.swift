@@ -47,7 +47,7 @@ struct ContentView: View {
         .animation(Motion.standard, value: ledger)
         .sheet(item: $app.editor) { route in
             if route.isAvailable {
-                EntryEditor(route: route, ledger: ledger, categories: categorySuggestions)
+                EntryEditor(route: route, ledger: ledger, suggestions: EntrySuggestions(entries: items))
             }
         }
         .sheet(isPresented: Binding(
@@ -99,22 +99,6 @@ struct ContentView: View {
     private func refreshToday() {
         let now = Calendar.current.startOfDay(for: .now)
         if now != today { today = now }
-    }
-
-    /// Category suggestions per kind: ones in use (most used first), then the unused defaults.
-    private var categorySuggestions: [EntryKind: [String]] {
-        var suggestions: [EntryKind: [String]] = [:]
-        for kind in EntryKind.allCases {
-            var counts: [String: Int] = [:]
-            for entry in entries where entry.kind == kind && !entry.category.isEmpty {
-                counts[entry.category, default: 0] += 1
-            }
-            let used = counts
-                .sorted { $0.value != $1.value ? $0.value > $1.value : $0.key < $1.key }
-                .map(\.key)
-            suggestions[kind] = used + kind.defaultCategories.filter { !used.contains($0) }
-        }
-        return suggestions
     }
 }
 

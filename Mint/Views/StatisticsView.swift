@@ -128,8 +128,11 @@ struct StatisticsView: View {
                     }
 
                     TitledSection("Money in and out, last 12 months") {
-                        MonthlyChart(months: ledger.monthlyTotals(entries, months: 12))
-                            .card()
+                        MonthlyChart(months: ledger.monthlyTotals(entries, months: 12), shown: period == .month ? day : nil, calendar: ledger.calendar) { month in
+                            period = .month
+                            show(month)
+                        }
+                        .card()
                     }
                 } else {
                     ContentUnavailableView {
@@ -225,11 +228,31 @@ private struct CategoryBreakdown: View {
     }
 }
 
+/// Money in and out for each month. Click one to show it above.
 private struct MonthlyChart: View {
     let months: [MonthTotals]
+    /// A day in the month shown above, which gets a soft highlight.
+    let shown: Date?
+    let calendar: Calendar
+    let select: (Date) -> Void
+
+    @State private var hovered: Date?
+
+    /// The month containing `date`, if anything happened in it.
+    private func month(containing date: Date) -> Date? {
+        months.first { calendar.isDate($0.month, equalTo: date, toGranularity: .month) && $0.totals != Totals() }?.month
+    }
 
     var body: some View {
+        let shownMonth = shown.flatMap(month(containing:))
+        let hoveredMonth = hovered.flatMap(month(containing:))
         Chart {
+            ForEach(Array(Set([shownMonth, hoveredMonth].compactMap(\.self))), id: \.self) { month in
+                RectangleMark(x: .value("Month", month, unit: .month), width: .ratio(0.9))
+                    .foregroundStyle(Color.primary.opacity(0.06))
+                    .cornerRadius(6)
+                    .accessibilityHidden(true)
+            }
             ForEach(months, id: \.month) { month in
                 BarMark(
                     x: .value("Month", month.month, unit: .month),
@@ -265,6 +288,14 @@ private struct MonthlyChart: View {
                 AxisValueLabel(format: .dateTime.month(.abbreviated), centered: true)
             }
         }
+        .chartXSelection(value: $hovered)
+        .chartGesture { chart in
+            SpatialTapGesture().onEnded { tap in
+                if let date: Date = chart.value(atX: tap.location.x), let month = month(containing: date) { select(month) }
+            }
+        }
+        .pointerStyle(hoveredMonth == nil ? nil : .link)
+        .help("Click a month to show it")
         .frame(height: 220)
     }
 }
