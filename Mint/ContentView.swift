@@ -14,6 +14,8 @@ struct ContentView: View {
     @Environment(AppModel.self) private var app
     @Environment(\.modelContext) private var modelContext
     @Environment(\.undoManager) private var undoManager
+    /// `nil` in previews and some tests.
+    @Environment(Storage.self) private var storage: Storage?
     @Query(sort: \Entry.createdAt) private var entries: [Entry]
     @Query(sort: \BalanceAdjustment.day) private var adjustments: [BalanceAdjustment]
     @AppStorage(SettingsKey.everydaySpending) private var expectsEverydaySpending = true
@@ -80,9 +82,11 @@ struct ContentView: View {
         }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.willTerminateNotification)) { _ in
             modelContext.saveNow()
+            storage?.keepDailyCopy(isQuitting: true)
         }
         .task(id: today) {
             Scheduler.extendAll(in: modelContext, today: today)
+            storage?.keepDailyCopy()
         }
         .schedulesReminders(for: items, ledger: ledger)
     }

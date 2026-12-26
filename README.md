@@ -31,4 +31,4 @@ open /Applications/Mint.app --args -demo YES
 
 ## Your data
 
-Mint keeps everything on your Mac, in `~/Library/Containers/com.ajoe.Mint/`. Time Machine backs it up.
+Mint keeps everything on your Mac, in `~/Library/Containers/com.ajoe.Mint/`. Time Machine backs it up. Mint also keeps its own copy for each of the last 14 days you used it, and **File → Back Up…** saves one wherever you like. The [guide](docs/Guide.md#backups) says how to restore one.

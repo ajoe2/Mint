@@ -19,6 +19,7 @@ Build into `build.noindex` (git-ignored) so Spotlight skips the build copies.
   - `Ledger` works out balances, forecasts and statistics.
   - `Scheduler` creates and edits repeats.
   - `ReminderPlanner` decides which reminders to send, and `ReminderCenter` sends them.
+  - `Storage` opens the data and keeps copies of it in a `BackupFolder`. `Backup` is what's in a backup file.
   - `AppModel` holds window state shared by the menus and the views.
 - `Mint/Views`: one file per screen, plus shared pieces.
   - `DesignSystem.swift` holds the theme, `Page`, cards, `StatusMark`, bars and money text.
@@ -32,6 +33,7 @@ Build into `build.noindex` (git-ignored) so Spotlight skips the build copies.
 - Money is whole cents (`Int`). Format it with `Money`, and dates with `DayText`.
 - Day math goes through `Ledger` (its `calendar` and `today`), so tests can pin the date.
 - Saves happen right away (`saveNow`). There is no Save button except in the entry editor.
+- People keep backup files for years, so old ones must still open. Only add optional fields to `Backup`, or raise its version and keep reading the old one.
 - Doc comments say what something is for, in plain words. Match the surrounding style.
 
 ## Design

@@ -76,6 +76,16 @@ Everything works from the keyboard. **Help → Keyboard Shortcuts** (⌘?) lists
 
 Mint sends a notification before anything unpaid is due (a day ahead unless you change it), and the day after if it's still unpaid. Click one to open the entry, or use its **Mark Paid** button. It also warns you once before your balance is expected to drop below your limit ($0 by default). Notifications arrive even when Mint isn't open; macOS asks for permission the first time.
 
+## Backups
+
+Mint keeps its own copy of everything for each of the last 14 days you used it. To keep one somewhere safer, like another disk or iCloud Drive, choose **File → Back Up…** (⇧⌘S).
+
+To go back to a copy, choose **File → Restore from Backup…** (⇧⌘O). It opens on Mint's own copies; go to another folder for one you saved. Restoring replaces everything in Mint, settings included, and keeps a copy of what was there before.
+
+**File → Export CSV…** (⇧⌘E) saves every entry and balance for Numbers or Excel. Money out is negative. Mint can't restore from it.
+
+If Mint ever can't open its data, it says so and offers its latest copy. It keeps the files it couldn't open.
+
 ## Settings
 
-Settings (⌘,) shows your balance with **Adjust…**, and under **History** your starting balance and every adjustment, so you can delete a mistake. It also turns everyday spending in the forecast and each kind of reminder on or off, sets the low-balance limit and when reminders arrive: how many days ahead, and at what time. **Reset…** erases everything and can't be undone.
+Settings (⌘,) shows your balance with **Adjust…**, and under **History** your starting balance and every adjustment, so you can delete a mistake. It also turns everyday spending in the forecast and each kind of reminder on or off, sets the low-balance limit and when reminders arrive: how many days ahead, and at what time. **Reset…** erases everything, including Mint's own copies, and can't be undone. Backups you saved yourself stay.

@@ -18,7 +18,7 @@ final class ReminderCenter: NSObject, UNUserNotificationCenterDelegate {
     /// True when notifications for Mint are turned off in System Settings.
     var isTurnedOff: Bool { authorization == .denied }
 
-    private let container: ModelContainer
+    private let storage: Storage
     private let app: AppModel
     private let center = UNUserNotificationCenter.current()
     private let logger = Logger(subsystem: "com.ajoe.Mint", category: "Reminders")
@@ -29,8 +29,8 @@ final class ReminderCenter: NSObject, UNUserNotificationCenterDelegate {
     private nonisolated static let entryKey = "entry"
 
     /// Create before the app finishes launching, so a notification that launched it gets handled.
-    init(container: ModelContainer, app: AppModel) {
-        self.container = container
+    init(storage: Storage, app: AppModel) {
+        self.storage = storage
         self.app = app
         super.init()
         center.delegate = self
@@ -141,8 +141,8 @@ final class ReminderCenter: NSObject, UNUserNotificationCenterDelegate {
             // Skip if it was paid in the app after the notification arrived.
             guard let entry, entry.date == nil else { return }
             entry.date = Calendar.current.startOfDay(for: .now)
-            container.mainContext.undoManager?.setActionName(EntryActions.completeTitle(for: entry.kind))
-            container.mainContext.saveNow()
+            entry.modelContext?.undoManager?.setActionName(EntryActions.completeTitle(for: entry.kind))
+            entry.modelContext?.saveNow()
         case UNNotificationDefaultActionIdentifier:
             NSApp.activate()
             guard app.isBrowsing else { return }
@@ -161,6 +161,6 @@ final class ReminderCenter: NSObject, UNUserNotificationCenterDelegate {
         guard let id = Reminder.entryID(forKey: key) else { return nil }
         var descriptor = FetchDescriptor<Entry>(predicate: #Predicate { $0.persistentModelID == id })
         descriptor.fetchLimit = 1
-        return try? container.mainContext.fetch(descriptor).first
+        return try? storage.container?.mainContext.fetch(descriptor).first
     }
 }

@@ -29,6 +29,8 @@ private struct BigAmountField: View {
 
 /// Sets the starting balance. Shown whenever there's no balance yet: on first launch and after a reset.
 struct WelcomeView: View {
+    @Environment(AppModel.self) private var app
+    @Environment(Storage.self) private var storage: Storage?
     @Environment(\.modelContext) private var context
 
     @State private var amountText = ""
@@ -59,12 +61,18 @@ struct WelcomeView: View {
             DatePicker("As of", selection: $asOf, in: ...Date.now, displayedComponents: .date)
                 .fixedSize()
 
-            Button("Get Started", action: finish)
-                .keyboardShortcut(.defaultAction)
-                .buttonStyle(.borderedProminent)
-                .buttonBorderShape(.capsule)
-                .controlSize(.large)
-                .disabled(amountCents == nil)
+            HStack(spacing: 20) {
+                Button("Get Started", action: finish)
+                    .keyboardShortcut(.defaultAction)
+                    .buttonStyle(.borderedProminent)
+                    .buttonBorderShape(.capsule)
+                    .controlSize(.large)
+                    .disabled(amountCents == nil)
+                if let storage {
+                    Button("Restore from Backup…") { BackupActions(storage: storage, app: app).restore() }
+                        .buttonStyle(.accentLink)
+                }
+            }
         }
         .padding(32)
         .frame(width: 440)
@@ -195,9 +203,10 @@ struct AdjustBalanceView: View {
     }
 }
 
-/// The Settings window: the balance, the forecast, reminders, and a way to start over.
+/// The Settings window: the balance, the forecast, reminders, backups, and a way to start over.
 struct SettingsView: View {
     @Environment(AppModel.self) private var app
+    @Environment(Storage.self) private var storage
     @Environment(\.modelContext) private var context
     @Query(sort: \Entry.createdAt) private var entries: [Entry]
     /// Newest first.
@@ -228,14 +237,7 @@ struct SettingsView: View {
             balanceSection
             forecastSection
             ReminderSettingsSection()
-            Section {
-                LabeledContent {
-                    Button("Reset…", role: .destructive) { isConfirmingReset = true }
-                } label: {
-                    Text("Start over")
-                    Text("Erases every entry, balance and setting.")
-                }
-            }
+            dataSection
         }
         .formStyle(.grouped)
         .frame(width: 460, height: 500)
@@ -266,11 +268,11 @@ struct SettingsView: View {
             Button("Erase Everything", role: .destructive) {
                 // Close any open editor or sheet first, so nothing shows deleted entries.
                 app.reset()
-                AppReset.eraseAll(in: context, defaults: AppEnvironment.defaults)
+                AppReset.eraseAll(in: context, defaults: AppEnvironment.defaults, backups: storage.backups)
             }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("All of your entries, repeating entries, balances and settings will be permanently deleted. This can't be undone.")
+            Text("All of your entries, repeating entries, balances and settings will be permanently deleted, along with Mint's own copies of them. This can't be undone. Backups you saved yourself aren't touched.")
         }
     }
 
@@ -317,6 +319,28 @@ struct SettingsView: View {
                 Text(weekly > 0
                     ? "Expect about \(Money.rounded(weekly)) a week, going by your last \(Ledger.everydayWeeks) weeks."
                     : "Starts once you've added purchases for \(Ledger.everydayMinimumWeeks) weeks.")
+            }
+        }
+    }
+
+    private var dataSection: some View {
+        Section("Your data") {
+            LabeledContent {
+                HStack(spacing: 8) {
+                    let actions = BackupActions(storage: storage, app: app)
+                    Button("Back Up…") { actions.backUp() }
+                    Button("Restore…") { actions.restore() }
+                }
+                .disabled(!app.isBrowsing)
+            } label: {
+                Text("Backups")
+                Text("Mint also keeps its own for the last \(BackupFolder.dailyLimit) days you used it.")
+            }
+            LabeledContent {
+                Button("Reset…", role: .destructive) { isConfirmingReset = true }
+            } label: {
+                Text("Start over")
+                Text("Erases every entry, balance and setting, and Mint's own backups.")
             }
         }
     }

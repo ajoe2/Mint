@@ -21,8 +21,10 @@ final class AppModel {
     var transactionFilter = TransactionFilter.all
     /// A day in the month or year Statistics shows. `nil` for the current one.
     var statsDay: Date?
-    /// True while the welcome screen asks for a starting balance.
+    /// True while the welcome screen asks for a starting balance, or the recovery screen shows.
     var isSettingUp = false
+    /// True while a file panel or a question about a backup is open.
+    var isChoosingFile = false
     /// Bumped to focus the toolbar search field (Edit ▸ Find…).
     var searchFocusRequest = 0
     /// Bumped to focus the visible list and select its first row, e.g. after Return in search.
@@ -30,7 +32,11 @@ final class AppModel {
 
     /// True when the tabs show with no sheet over them, so menu commands can act.
     var isBrowsing: Bool {
-        !isSettingUp && editor == nil && adjustingBalance == nil
+        !isSettingUp && !hasSheet
+    }
+
+    var hasSheet: Bool {
+        editor != nil || adjustingBalance != nil || isChoosingFile
     }
 
     /// The kind a new entry starts as: the one Transactions is filtered to, or a spend.
@@ -43,7 +49,7 @@ final class AppModel {
         selection == .repeats ? .newRepeat : .new(newEntryKind)
     }
 
-    /// Returns to Overview with nothing open, after Settings erases everything.
+    /// Returns to Overview with nothing open, after everything is erased or replaced.
     func reset() {
         selection = .overview
         editor = nil

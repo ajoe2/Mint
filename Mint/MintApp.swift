@@ -12,45 +12,37 @@ import SwiftData
 struct MintApp: App {
     @NSApplicationDelegateAdaptor private var appDelegate: AppDelegate
     @State private var app: AppModel
-    let sharedModelContainer: ModelContainer
+    @State private var storage: Storage
     /// Sends reminders. `nil` in tests and demo mode, so made-up bills never trigger one.
     private let reminders: ReminderCenter?
 
     init() {
         let app = AppModel()
-        let container = Self.makeModelContainer()
+        let storage = Storage.forThisLaunch()
         _app = State(initialValue: app)
-        sharedModelContainer = container
-        reminders = AppEnvironment.usesTemporaryData ? nil : ReminderCenter(container: container, app: app)
-    }
-
-    private static func makeModelContainer() -> ModelContainer {
-        let schema = Schema(AppEnvironment.models)
-        let modelConfiguration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: AppEnvironment.usesTemporaryData)
-
-        do {
-            let container = try ModelContainer(for: schema, configurations: [modelConfiguration])
-            if AppEnvironment.isDemo {
-                SampleData.insert(into: container.mainContext, today: .now)
-                try container.mainContext.save()
-            }
-            return container
-        } catch {
-            fatalError("Could not create ModelContainer: \(error)")
-        }
+        _storage = State(initialValue: storage)
+        reminders = AppEnvironment.usesTemporaryData ? nil : ReminderCenter(storage: storage, app: app)
     }
 
     var body: some Scene {
         Window("Mint", id: "main") {
-            ContentView()
-                .environment(app)
-                .environment(reminders)
-                .defaultAppStorage(AppEnvironment.defaults)
+            Group {
+                if let container = storage.container {
+                    ContentView()
+                        .modelContainer(container)
+                } else {
+                    RecoveryView(storage: storage)
+                }
+            }
+            .environment(app)
+            .environment(storage)
+            .environment(reminders)
+            .defaultAppStorage(AppEnvironment.defaults)
         }
-        .modelContainer(sharedModelContainer)
         .defaultSize(width: 1100, height: 780)
         .commands {
             FileCommands(app: app)
+            BackupCommands(app: app, storage: storage)
             CommandGroup(replacing: .sidebar) {
                 // Off during setup or while a sheet is open, so ⌘1–⌘4 can pick the kind in the entry editor.
                 Group {
@@ -77,12 +69,15 @@ struct MintApp: App {
         }
 
         Settings {
-            SettingsView()
-                .environment(app)
-                .environment(reminders)
-                .defaultAppStorage(AppEnvironment.defaults)
+            if let container = storage.container {
+                SettingsView()
+                    .modelContainer(container)
+                    .environment(app)
+                    .environment(storage)
+                    .environment(reminders)
+                    .defaultAppStorage(AppEnvironment.defaults)
+            }
         }
-        .modelContainer(sharedModelContainer)
 
         Window("Keyboard Shortcuts", id: ShortcutsView.windowID) {
             ShortcutsView()

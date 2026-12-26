@@ -59,6 +59,9 @@ struct KeyboardTests {
         #expect(shortcuts["Previous Month"] == "⌘[")
         #expect(shortcuts["Next Month"] == "⌘]")
         #expect(shortcuts["Find…"] == "⌘f")
+        #expect(shortcuts["Back Up…"] == "⇧⌘s")
+        #expect(shortcuts["Restore from Backup…"] == "⇧⌘o")
+        #expect(shortcuts["Export CSV…"] == "⇧⌘e")
         #expect(shortcuts["Keyboard Shortcuts"] == "⌘?")
     }
 

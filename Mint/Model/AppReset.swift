@@ -8,9 +8,10 @@
 import Foundation
 import SwiftData
 
-/// Erases all entries, repeating series, balance adjustments and settings. Can't be undone.
+/// Erases all entries, repeating series, balance adjustments and settings, and Mint's own copies
+/// of them. Can't be undone.
 enum AppReset {
-    static func eraseAll(in context: ModelContext, defaults: UserDefaults) {
+    static func eraseAll(in context: ModelContext, defaults: UserDefaults, backups: BackupFolder?) {
         let undoManager = context.undoManager
         undoManager?.disableUndoRegistration()
         defer {
@@ -19,18 +20,19 @@ enum AppReset {
             undoManager?.removeAllActions()
         }
 
-        func deleteAll<Model: PersistentModel>(_ type: Model.Type) {
-            for model in (try? context.fetch(FetchDescriptor<Model>())) ?? [] {
-                context.delete(model)
-            }
-        }
-        deleteAll(Entry.self)
-        deleteAll(RecurringSeries.self)
-        deleteAll(BalanceAdjustment.self)
+        try? deleteAll(in: context)
         context.saveNow()
+        SettingsKey.all.forEach(defaults.removeObject(forKey:))
+        backups?.removeAll()
+    }
 
-        for key in SettingsKey.all {
-            defaults.removeObject(forKey: key)
+    /// Deletes everything in `context`, without saving.
+    static func deleteAll(in context: ModelContext) throws {
+        func delete<Model: PersistentModel>(_ type: Model.Type) throws {
+            try context.fetch(FetchDescriptor<Model>()).forEach(context.delete)
         }
+        try delete(Entry.self)
+        try delete(RecurringSeries.self)
+        try delete(BalanceAdjustment.self)
     }
 }

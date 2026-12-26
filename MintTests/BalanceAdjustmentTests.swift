@@ -191,7 +191,7 @@ struct AppResetTests {
         Scheduler.startSeries(with: rent, frequency: .monthly, endDate: nil, in: context, today: today)
         try context.save()
 
-        AppReset.eraseAll(in: context, defaults: defaults)
+        AppReset.eraseAll(in: context, defaults: defaults, backups: nil)
 
         #expect(try context.fetchCount(FetchDescriptor<Entry>()) == 0)
         #expect(try context.fetchCount(FetchDescriptor<RecurringSeries>()) == 0)

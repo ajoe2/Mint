@@ -18,7 +18,8 @@ struct ShortcutsView: View {
         var id: String { title }
     }
 
-    private let groups: [ShortcutGroup] = [
+    /// Two columns, so it fits on a small screen.
+    private let columns: [[ShortcutGroup]] = [[
         ShortcutGroup(title: "Anywhere", shortcuts: [
             ("New entry", ["⌘N"]),
             ("Adjust balance", ["⇧⌘B"]),
@@ -27,9 +28,22 @@ struct ShortcutsView: View {
             ("Search", ["⌘F"]),
             ("Go from search to the results", ["↩"]),
             ("Undo or redo", ["⌘Z", "⇧⌘Z"]),
+            ("Back up", ["⇧⌘S"]),
+            ("Restore from a backup", ["⇧⌘O"]),
+            ("Export a CSV file", ["⇧⌘E"]),
             ("Settings", ["⌘,"]),
             ("These shortcuts", ["⌘?"]),
         ]),
+        ShortcutGroup(title: "Statistics", shortcuts: [
+            ("Switch between Month, Year and All Time", ["←", "→"]),
+            ("Next or previous month or year", ["⌘]", "⌘["]),
+        ]),
+        ShortcutGroup(title: "Repeats", shortcuts: [
+            ("New repeat", ["⌘N"]),
+            ("Change it from the next one on", ["↩", "⌘O"]),
+            ("Delete it from the next one on", ["⌫", "⌘⌫"]),
+        ]),
+    ], [
         ShortcutGroup(title: "Overview and Transactions", shortcuts: [
             ("Next or previous entry", ["↓", "↑"]),
             ("First or last entry", ["⌘↑", "⌘↓"]),
@@ -42,15 +56,6 @@ struct ShortcutsView: View {
             ("Clear the selection", ["Esc"]),
             ("Next or previous filter, in Transactions", ["→", "←"]),
         ]),
-        ShortcutGroup(title: "Statistics", shortcuts: [
-            ("Switch between Month, Year and All Time", ["←", "→"]),
-            ("Next or previous month or year", ["⌘]", "⌘["]),
-        ]),
-        ShortcutGroup(title: "Repeats", shortcuts: [
-            ("New repeat", ["⌘N"]),
-            ("Change it from the next one on", ["↩", "⌘O"]),
-            ("Delete it from the next one on", ["⌫", "⌘⌫"]),
-        ]),
         ShortcutGroup(title: "Adding or editing an entry", shortcuts: [
             ("Spend, Income, Investment, Subsidy", ["⌘1", "⌘2", "⌘3", "⌘4"]),
             ("Next or previous field", ["⇥", "⇧⇥"]),
@@ -60,10 +65,18 @@ struct ShortcutsView: View {
             ("Cancel", ["Esc"]),
             ("Delete", ["⌘⌫"]),
         ]),
-    ]
+    ]]
 
     var body: some View {
-        // One grid for all groups, so the keys line up all the way down.
+        HStack(alignment: .top, spacing: 48) {
+            ForEach(columns, id: \.first?.id) { column($0) }
+        }
+        .padding(28)
+        .fixedSize()
+    }
+
+    /// One grid for all of a column's groups, so the keys line up all the way down.
+    private func column(_ groups: [ShortcutGroup]) -> some View {
         Grid(alignment: .leading, horizontalSpacing: 28, verticalSpacing: 8) {
             ForEach(groups) { group in
                 GridRow {
@@ -92,7 +105,5 @@ struct ShortcutsView: View {
                 }
             }
         }
-        .padding(28)
-        .fixedSize()
     }
 }
