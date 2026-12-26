@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import SwiftData
 import Testing
 @testable import Mint
 
@@ -37,6 +38,44 @@ struct CalendarDayTests {
         let start = CalendarDay(number: 2027_01_01).date(in: buddhist)
         #expect(start == CalendarDay(number: 2027_01_01).date(in: try calendar("Asia/Bangkok")))
         #expect(CalendarDay(start, calendar: buddhist).number == 2027_01_01)
+    }
+
+    /// New Year's rent in New York is still New Year's rent in Los Angeles, and so is every later one.
+    @Test func nothingMovesWhenTheMacDoes() throws {
+        let context = try makeContext()
+        let rent = Entry(kind: .spend, title: "Rent", amountCents: 1_500_00, date: nil)
+        try inTimeZone("America/New_York") {
+            rent.date = day(2027, 1, 1)
+            rent.dueDate = day(2027, 1, 5)
+            context.insert(rent)
+            Scheduler.startSeries(with: rent, frequency: .monthly, endDate: day(2027, 12, 1), in: context, today: day(2026, 12, 26))
+            BalanceAdjustment.setStartingBalance(1_000_00, on: day(2026, 12, 26), in: context)
+            try context.save()
+        }
+        let balance = try #require(try context.fetch(FetchDescriptor<BalanceAdjustment>()).first)
+        for zone in ["America/Los_Angeles", "Pacific/Honolulu", "Asia/Tokyo", "Pacific/Auckland"] {
+            try inTimeZone(zone) {
+                #expect(rent.date == day(2027, 1, 1) && rent.dueDate == day(2027, 1, 5), "\(zone)")
+                #expect(balance.day == day(2026, 12, 26), "\(zone)")
+
+                let ledger = Ledger(checkpoints: [balance.checkpoint], today: day(2026, 12, 31))
+                #expect(ledger.status(of: rent) == .scheduled, "\(zone)")
+                #expect(Ledger(checkpoints: [balance.checkpoint], today: day(2027, 1, 1)).status(of: rent) == .paid, "\(zone)")
+
+                // Repeats added here fall on the same days as the ones added there.
+                Scheduler.extendAll(in: context, today: day(2027, 1, 20))
+                let dates = try context.fetch(FetchDescriptor<Entry>()).compactMap(\.dateNumber).sorted()
+                #expect(dates == (1...12).map { 2027_00_01 + $0 * 100 }, "\(zone)")
+            }
+        }
+    }
+
+    @Test func aPickedDayStaysPicked() {
+        var picked = CalendarDay(number: 2027_01_01)
+        inTimeZone("America/New_York") { picked.start = day(2026, 12, 25).addingTimeInterval(15 * 3_600) }
+        #expect(picked.number == 2026_12_25)
+        inTimeZone("America/Los_Angeles") { #expect(picked.start == day(2026, 12, 25)) }
+        inTimeZone("Asia/Tokyo") { #expect(picked.start == day(2026, 12, 25)) }
     }
 
     @Test func readsAndWritesText() {

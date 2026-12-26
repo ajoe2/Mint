@@ -26,6 +26,16 @@ func day(_ year: Int, _ month: Int, _ day: Int) -> Date {
     Calendar.current.date(from: DateComponents(year: year, month: month, day: day))!
 }
 
+/// Runs `body` as if the Mac were in another time zone. Tests on the main actor don't overlap
+/// unless they wait for something, so no other test sees the change.
+@MainActor
+func inTimeZone(_ identifier: String, _ body: () throws -> Void) rethrows {
+    let usual = NSTimeZone.default
+    defer { NSTimeZone.default = usual }
+    NSTimeZone.default = TimeZone(identifier: identifier)!
+    try body()
+}
+
 /// A fresh, empty in-memory store with every model.
 @MainActor
 func makeContext() throws -> ModelContext {

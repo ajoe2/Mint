@@ -14,14 +14,32 @@ struct EntryDraft: Equatable {
     var amountText = ""
     var category = ""
     var hasDate = false
-    var date: Date { didSet { if date != oldValue { hasStartingStatus = false } } }
+    var date: Date {
+        get { day.start }
+        set {
+            let newDay = CalendarDay(newValue)
+            if newDay != day { hasStartingStatus = false }
+            day = newDay
+        }
+    }
     var hasDueDate = false { didSet { updateStartingStatus() } }
-    var dueDate: Date
+    var dueDate: Date {
+        get { dueDay.start }
+        set { dueDay = CalendarDay(newValue) }
+    }
     var notes = ""
     /// `nil` means the entry doesn't repeat.
     var frequency: Frequency?
     var hasEndDate = false
-    var endDate: Date
+    var endDate: Date {
+        get { endDay.start }
+        set { endDay = CalendarDay(newValue) }
+    }
+
+    // Kept as days, so they don't move if the Mac changes time zone while the editor is open.
+    private var day: CalendarDay
+    private var dueDay: CalendarDay
+    private var endDay: CalendarDay
     /// The category filled in from the name.
     private var filledCategory = ""
     /// True for a new entry until you pick a status or date. Until then, its status follows its
@@ -29,11 +47,10 @@ struct EntryDraft: Equatable {
     private var hasStartingStatus = false
 
     init(kind: EntryKind, today: Date, calendar: Calendar = .current) {
-        let day = calendar.startOfDay(for: today)
         self.kind = kind
-        self.date = day
-        self.dueDate = day
-        self.endDate = calendar.date(byAdding: .year, value: 1, to: day) ?? day
+        day = CalendarDay(today, calendar: calendar)
+        dueDay = day
+        endDay = CalendarDay(calendar.date(byAdding: .year, value: 1, to: today) ?? today, calendar: calendar)
         hasStartingStatus = true
         updateStartingStatus()
     }
@@ -111,13 +128,12 @@ struct EntryDraft: Equatable {
         !trimmedTitle.isEmpty && (amountCents ?? 0) > 0
     }
 
-    func repeatEndDate(calendar: Calendar = .current) -> Date? {
-        frequency != nil && hasEndDate ? calendar.startOfDay(for: endDate) : nil
+    var repeatEndDate: Date? {
+        frequency != nil && hasEndDate ? endDate : nil
     }
 
     func hasSameRepeatRule(as other: EntryDraft) -> Bool {
-        frequency == other.frequency
-            && repeatEndDate() == other.repeatEndDate()
+        frequency == other.frequency && repeatEndDate == other.repeatEndDate
     }
 
     func status(today: Date, calendar: Calendar = .current) -> EntryStatus {
@@ -164,32 +180,28 @@ struct EntryDraft: Equatable {
         self.category = filledCategory
     }
 
-    /// The date and due date to store on `entry`. Unchanged dates keep their exact stored value, so
-    /// saving in another time zone can't shift the day.
-    func storedDates(for entry: Entry, calendar: Calendar = .current) -> (date: Date?, dueDate: Date?) {
-        func stored(_ value: Date, was old: Date?) -> Date {
-            value == old ? value : calendar.startOfDay(for: value)
-        }
-        return (
-            hasDate ? stored(date, was: entry.date) : nil,
-            hasDueDate ? stored(dueDate, was: entry.dueDate) : nil
-        )
-    }
-
-    func apply(to entry: Entry, calendar: Calendar = .current) {
-        let dates = storedDates(for: entry, calendar: calendar)
+    func apply(to entry: Entry) {
         entry.kind = kind
         entry.title = trimmedTitle
         entry.amountCents = amountCents ?? entry.amountCents
         entry.category = category.trimmingCharacters(in: .whitespacesAndNewlines)
         entry.notes = notes.trimmingCharacters(in: .whitespacesAndNewlines)
-        entry.date = dates.date
-        entry.dueDate = dates.dueDate
+        applyDates(to: entry)
     }
 
-    func makeEntry(calendar: Calendar = .current) -> Entry {
+    func applyDates(to entry: Entry) {
+        entry.date = hasDate ? date : nil
+        entry.dueDate = hasDueDate ? dueDate : nil
+    }
+
+    /// Whether saving would change either of `entry`'s dates.
+    func changesDates(of entry: Entry) -> Bool {
+        (hasDate ? date : nil) != entry.date || (hasDueDate ? dueDate : nil) != entry.dueDate
+    }
+
+    func makeEntry() -> Entry {
         let entry = Entry(kind: kind, title: "", amountCents: 0, date: nil)
-        apply(to: entry, calendar: calendar)
+        apply(to: entry)
         return entry
     }
 }

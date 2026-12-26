@@ -16,6 +16,7 @@ Build into `build.noindex` (git-ignored) so Spotlight skips the build copies.
 
 - `Mint/Model`: data and money math, with no UI.
   - The SwiftData models are `Entry`, `RecurringSeries` and `BalanceAdjustment`.
+  - `CalendarDay` is a day without a time zone, which is how days are stored.
   - `Ledger` works out balances, forecasts and statistics.
   - `Scheduler` creates and edits repeats.
   - `ReminderPlanner` decides which reminders to send, and `ReminderCenter` sends them.
@@ -25,13 +26,15 @@ Build into `build.noindex` (git-ignored) so Spotlight skips the build copies.
   - `DesignSystem.swift` holds the theme, `Page`, cards, `StatusMark`, bars and money text.
   - `Keyboard.swift` handles row selection and the Entry menu.
   - `ShortcutsView.swift` is the in-app shortcut list.
-- `MintTests`: Swift Testing. Tests use an in-memory store and never touch real data. `-demo YES` also uses memory only (see `AppEnvironment`).
+- `MintTests`: Swift Testing. Tests keep data in memory or a temporary folder and never touch real data. `Fixtures` has a database from an older version, for testing upgrades. `-demo YES` uses memory only (see `AppEnvironment`).
 - `docs/Guide.md`: the user guide.
 
 ## Conventions
 
 - Money is whole cents (`Int`). Format it with `Money`, and dates with `DayText`.
 - Day math goes through `Ledger` (its `calendar` and `today`), so tests can pin the date.
+- Store days as `CalendarDay` numbers, never as a `Date`, which is another day in another time zone. The models' `date`, `dueDate` and the like are when that day starts where the Mac is now.
+- When a model changes, raise `Storage.format`, so Mint copies people's data before converting it. Test with a database from the version before.
 - Saves happen right away (`saveNow`). There is no Save button except in the entry editor.
 - People keep backup files for years, so old ones must still open. Only add optional fields to `Backup`, or raise its version and keep reading the old one.
 - Doc comments say what something is for, in plain words. Match the surrounding style.

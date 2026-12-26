@@ -215,7 +215,8 @@ final class BackupTests {
         let junk = Data(repeating: 0x41, count: 50_000)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         try junk.write(to: storeURL)
-        let storage = openStorage("backup-recover")
+        let defaults = testDefaults("backup-recover")
+        let storage = Storage(storeURL: storeURL, defaults: defaults)
         #expect(storage.container == nil)
         // Trying again doesn't change the file.
         storage.open()
@@ -228,7 +229,7 @@ final class BackupTests {
         #expect(try Data(contentsOf: kept) == junk)
 
         // It opens normally from then on.
-        let reopened = openStorage("backup-recover")
+        let reopened = Storage(storeURL: storeURL, defaults: defaults)
         #expect(try names(in: context(of: reopened)) == ["Lunch"])
     }
 

@@ -92,7 +92,7 @@ struct EntryEditor: View {
         }
         .confirmationDialog("This is a repeating entry", isPresented: $isChoosingSaveScope, titleVisibility: .visible) {
             Button("Save for This Entry Only") {
-                if let entry = editedEntry { draft.apply(to: entry, calendar: ledger.calendar) }
+                if let entry = editedEntry { draft.apply(to: entry) }
                 finish()
             }
             Button("Save for Future Entries") {
@@ -235,7 +235,7 @@ struct EntryEditor: View {
         guard canSave else { return }
         switch route {
         case .new, .newBill, .newRepeat, .duplicate:
-            let entry = draft.makeEntry(calendar: ledger.calendar)
+            let entry = draft.makeEntry()
             context.insert(entry)
             startSeriesIfRepeating(entry)
             finish()
@@ -247,7 +247,7 @@ struct EntryEditor: View {
                 return
             }
             if !entry.isRepeating {
-                draft.apply(to: entry, calendar: ledger.calendar)
+                draft.apply(to: entry)
                 startSeriesIfRepeating(entry)
                 finish()
             } else if !isEditingRepeat && draft.hasSameRepeatRule(as: original) {
@@ -265,7 +265,7 @@ struct EntryEditor: View {
         Scheduler.startSeries(
             with: entry,
             frequency: frequency,
-            endDate: draft.repeatEndDate(calendar: ledger.calendar),
+            endDate: draft.repeatEndDate,
             in: context,
             today: ledger.today,
             calendar: ledger.calendar

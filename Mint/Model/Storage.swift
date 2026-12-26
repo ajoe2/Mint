@@ -12,6 +12,10 @@ import SwiftData
 /// Opens Mint's data and keeps copies of it.
 @Observable
 final class Storage {
+    /// Goes up whenever the form the data is stored in changes. Data in an older one is copied
+    /// before it's opened, since opening converts it.
+    private static let format = 2
+
     /// `nil` when the data can't be opened. The recovery screen shows until it can.
     private(set) var container: ModelContainer?
     /// `nil` in tests and demo mode, whose data is made up.
@@ -19,6 +23,8 @@ final class Storage {
 
     private let storeURL: URL?
     private let defaults: UserDefaults
+    /// So trying again doesn't make another copy.
+    private var hasCopiedOldFormat = false
     private let logger = Logger(subsystem: "com.ajoe.Mint", category: "Persistence")
 
     /// Opens the data at `storeURL`, with Mint's copies in a folder beside it. `nil` keeps
@@ -44,18 +50,34 @@ final class Storage {
         return storage
     }
 
+    /// SQLite keeps recent changes in files beside the database, so they go together.
+    private var files: [URL] {
+        guard let storeURL else { return [] }
+        return ["", "-wal", "-shm"]
+            .map { storeURL.deletingLastPathComponent().appending(path: storeURL.lastPathComponent + $0) }
+            .filter { FileManager.default.fileExists(atPath: $0.path(percentEncoded: false)) }
+    }
+
     /// Opens the data, or tries again.
-    func open() {
+    func open(now: Date = .now) {
         let schema = Schema(AppEnvironment.models)
         do {
             let configuration: ModelConfiguration
             if let storeURL {
                 try FileManager.default.createDirectory(at: storeURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+                if defaults.integer(forKey: SettingsKey.dataFormat) < Self.format, !hasCopiedOldFormat, !files.isEmpty {
+                    // Without the copy it isn't opened at all.
+                    try backups?.saveBeforeUpdating(files, now: now)
+                    hasCopiedOldFormat = true
+                }
                 configuration = ModelConfiguration(schema: schema, url: storeURL)
             } else {
                 configuration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)
             }
-            container = try ModelContainer(for: schema, configurations: [configuration])
+            let container = try ModelContainer(for: schema, configurations: [configuration])
+            try OldDates.convert(in: container.mainContext)
+            defaults.set(Self.format, forKey: SettingsKey.dataFormat)
+            self.container = container
         } catch {
             logger.error("Couldn't open the data: \(error.localizedDescription, privacy: .public)")
             container = nil
@@ -118,15 +140,11 @@ final class Storage {
     /// Starts again from `backup`, or from nothing, when the data can't be opened. The files that
     /// couldn't be opened are kept with Mint's copies.
     func recover(with backup: Backup?, now: Date = .now) throws {
-        guard container == nil, let storeURL, let backups else { return }
-        // SQLite keeps recent changes in the files beside the database, so they go together.
-        let files = ["", "-wal", "-shm"]
-            .map { storeURL.deletingLastPathComponent().appending(path: storeURL.lastPathComponent + $0) }
-            .filter { FileManager.default.fileExists(atPath: $0.path(percentEncoded: false)) }
+        guard container == nil, let backups else { return }
         if !files.isEmpty {
-            try backups.moveIn(files, named: "Data Mint couldn't open", now: now)
+            try backups.moveUnreadable(files, now: now)
         }
-        open()
+        open(now: now)
         guard container != nil else { throw CocoaError(.fileReadCorruptFile) }
         if let backup {
             try replaceEverything(with: backup, now: now)

@@ -167,6 +167,9 @@ enum SettingsKey {
     /// Not a setting: when the reminder for each low balance ahead was set to arrive.
     static let lowBalanceWarnings = "lowBalanceWarnings"
 
+    /// Not a setting, and not erased: which `Storage.format` the data was last opened in.
+    static let dataFormat = "dataFormat"
+
     /// Everything kept, for erasing it all.
     static let all = [
         statsPeriod, everydaySpending, dueDateReminders, lowBalanceReminders, lowBalanceLimit, reminderDaysBefore,

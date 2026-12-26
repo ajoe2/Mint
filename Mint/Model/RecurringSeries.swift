@@ -13,12 +13,11 @@ import SwiftData
 @Model
 final class RecurringSeries {
     var frequencyRaw: String = Frequency.monthly.rawValue
-    /// Dates of occurrence `anchorIndex`; other occurrences are counted from these.
-    var anchorDate: Date?
-    var anchorDueDate: Date?
+    /// `anchorDate`, `anchorDueDate` and `endDate` as stored: `CalendarDay` numbers.
+    var anchorDateNumber: Int?
+    var anchorDueDateNumber: Int?
+    var endDateNumber: Int?
     var anchorIndex: Int = 0
-    /// No occurrences after this day.
-    var endDate: Date?
     /// Index of the next occurrence not yet created.
     var nextIndex: Int = 1
 
@@ -32,6 +31,11 @@ final class RecurringSeries {
     @Relationship(deleteRule: .nullify, inverse: \Entry.series)
     var entries: [Entry]? = []
 
+    /// Where `anchorDate`, `anchorDueDate` and `endDate` used to be stored. See `OldDates`.
+    @Attribute(originalName: "anchorDate") var oldAnchorDate: Date?
+    @Attribute(originalName: "anchorDueDate") var oldAnchorDueDate: Date?
+    @Attribute(originalName: "endDate") var oldEndDate: Date?
+
     init(frequency: Frequency, endDate: Date?, first: Entry) {
         self.frequencyRaw = frequency.rawValue
         self.endDate = endDate
@@ -40,6 +44,23 @@ final class RecurringSeries {
         self.anchorIndex = 0
         self.nextIndex = 1
         copyTemplate(from: first)
+    }
+
+    /// Dates of occurrence `anchorIndex`; other occurrences are counted from these.
+    var anchorDate: Date? {
+        get { anchorDateNumber.map { CalendarDay(number: $0).start } }
+        set { anchorDateNumber = newValue.map { CalendarDay($0).number } }
+    }
+
+    var anchorDueDate: Date? {
+        get { anchorDueDateNumber.map { CalendarDay(number: $0).start } }
+        set { anchorDueDateNumber = newValue.map { CalendarDay($0).number } }
+    }
+
+    /// No occurrences after this day.
+    var endDate: Date? {
+        get { endDateNumber.map { CalendarDay(number: $0).start } }
+        set { endDateNumber = newValue.map { CalendarDay($0).number } }
     }
 
     var frequency: Frequency {

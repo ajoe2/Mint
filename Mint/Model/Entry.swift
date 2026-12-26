@@ -15,10 +15,9 @@ final class Entry {
     var title: String = ""
     /// Always positive; the kind decides the direction.
     var amountCents: Int = 0
-    /// When the money moves: today or earlier is paid, later is scheduled, `nil` is unpaid.
-    var date: Date?
-    /// Deadline, if any.
-    var dueDate: Date?
+    /// `date` and `dueDate` as stored: `CalendarDay` numbers.
+    var dateNumber: Int?
+    var dueDateNumber: Int?
     var category: String = ""
     var notes: String = ""
     var createdAt: Date = Date.now
@@ -27,6 +26,10 @@ final class Entry {
     /// Position in its series (0 is the first). `nil` for one-offs and for occurrences made before
     /// this was stored.
     var occurrenceIndex: Int?
+
+    /// Where `date` and `dueDate` used to be stored. See `OldDates`.
+    @Attribute(originalName: "date") var oldDate: Date?
+    @Attribute(originalName: "dueDate") var oldDueDate: Date?
 
     init(
         kind: EntryKind,
@@ -45,6 +48,18 @@ final class Entry {
         self.category = category
         self.notes = notes
         self.createdAt = .now
+    }
+
+    /// When the money moves: today or earlier is paid, later is scheduled, `nil` is unpaid.
+    var date: Date? {
+        get { dateNumber.map { CalendarDay(number: $0).start } }
+        set { dateNumber = newValue.map { CalendarDay($0).number } }
+    }
+
+    /// Deadline, if any.
+    var dueDate: Date? {
+        get { dueDateNumber.map { CalendarDay(number: $0).start } }
+        set { dueDateNumber = newValue.map { CalendarDay($0).number } }
     }
 
     var kind: EntryKind {

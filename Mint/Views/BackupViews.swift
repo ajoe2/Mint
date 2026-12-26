@@ -152,7 +152,7 @@ struct RecoveryView: View {
 
             HStack(spacing: 12) {
                 if let copy = storage.backups?.dailyCopies.first {
-                    Button("Restore Copy from \(DayText.short(copy.day.date(), today: .now))") { actions.restore(copy) }
+                    Button("Restore Copy from \(DayText.short(copy.day.start, today: .now))") { actions.restore(copy) }
                         .keyboardShortcut(.defaultAction)
                         .buttonStyle(.borderedProminent)
                 }

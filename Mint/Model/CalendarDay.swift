@@ -8,10 +8,10 @@
 import Foundation
 
 /// A day on the calendar, like January 1, 2027. A `Date` is a moment, which falls on different
-/// days in different time zones; this is the same day everywhere.
+/// days in different time zones; this is the same day everywhere, so it's how days are stored.
 struct CalendarDay: Hashable, Comparable {
     /// The day as digits, like 20270101, so days compare in order.
-    let number: Int
+    private(set) var number: Int
 
     init(number: Int) {
         self.number = number
@@ -46,6 +46,28 @@ struct CalendarDay: Hashable, Comparable {
         let noon = DateComponents(year: number / 10_000, month: number / 100 % 100, day: number % 100, hour: 12)
         return gregorian.date(from: noon).map(gregorian.startOfDay(for:)) ?? .distantPast
     }
+
+    /// The start of the day where the Mac is now. Setting it changes to the day the new date falls
+    /// on, for date pickers.
+    var start: Date {
+        get {
+            // Remembered, since entries share days and this is asked for every one of them whenever
+            // the data changes.
+            let calendar = Calendar.current
+            if calendar.timeZone != Self.startsTimeZone {
+                Self.startsTimeZone = calendar.timeZone
+                Self.starts = [:]
+            }
+            if let start = Self.starts[number] { return start }
+            let start = date(in: calendar)
+            Self.starts[number] = start
+            return start
+        }
+        set { self = CalendarDay(newValue) }
+    }
+
+    private static var startsTimeZone: TimeZone?
+    private static var starts: [Int: Date] = [:]
 
     static func < (first: CalendarDay, second: CalendarDay) -> Bool {
         first.number < second.number

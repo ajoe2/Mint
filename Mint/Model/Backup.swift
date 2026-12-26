@@ -104,10 +104,10 @@ extension Backup {
         repeats = series.map { series in
             SavedRepeat(
                 frequency: series.frequencyRaw,
-                anchorDate: series.anchorDate.map { CalendarDay($0) },
-                anchorDueDate: series.anchorDueDate.map { CalendarDay($0) },
+                anchorDate: series.anchorDateNumber.map { CalendarDay(number: $0) },
+                anchorDueDate: series.anchorDueDateNumber.map { CalendarDay(number: $0) },
                 anchorIndex: series.anchorIndex,
-                endDate: series.endDate.map { CalendarDay($0) },
+                endDate: series.endDateNumber.map { CalendarDay(number: $0) },
                 nextIndex: series.nextIndex,
                 kind: series.kindRaw,
                 title: series.title,
@@ -123,8 +123,8 @@ extension Backup {
                 kind: entry.kindRaw,
                 title: entry.title,
                 amountCents: entry.amountCents,
-                date: entry.date.map { CalendarDay($0) },
-                dueDate: entry.dueDate.map { CalendarDay($0) },
+                date: entry.dateNumber.map { CalendarDay(number: $0) },
+                dueDate: entry.dueDateNumber.map { CalendarDay(number: $0) },
                 category: entry.category,
                 notes: entry.notes,
                 createdAt: entry.createdAt,
@@ -135,7 +135,7 @@ extension Backup {
 
         balances = try context.fetch(FetchDescriptor<BalanceAdjustment>(sortBy: [SortDescriptor(\.createdAt)])).map { balance in
             SavedBalance(
-                day: CalendarDay(balance.day),
+                day: CalendarDay(number: balance.dayNumber),
                 amountCents: balance.amountCents,
                 baseCents: balance.baseCents,
                 previousCents: balance.previousCents,
@@ -241,8 +241,8 @@ private extension Entry {
             kind: EntryKind(rawValue: saved.kind) ?? .spend,
             title: saved.title,
             amountCents: saved.amountCents,
-            date: saved.date?.date(),
-            dueDate: saved.dueDate?.date(),
+            date: saved.date?.start,
+            dueDate: saved.dueDate?.start,
             category: saved.category,
             notes: saved.notes
         )
@@ -253,7 +253,7 @@ private extension Entry {
 
 private extension BalanceAdjustment {
     convenience init(_ saved: Backup.SavedBalance) {
-        self.init(day: saved.day.date(), amountCents: saved.amountCents, baseCents: saved.baseCents, previousCents: saved.previousCents)
+        self.init(day: saved.day.start, amountCents: saved.amountCents, baseCents: saved.baseCents, previousCents: saved.previousCents)
         createdAt = saved.createdAt
     }
 }
@@ -264,12 +264,12 @@ private extension RecurringSeries {
             kind: EntryKind(rawValue: saved.kind) ?? .spend,
             title: saved.title,
             amountCents: saved.amountCents,
-            date: saved.anchorDate?.date(),
-            dueDate: saved.anchorDueDate?.date(),
+            date: saved.anchorDate?.start,
+            dueDate: saved.anchorDueDate?.start,
             category: saved.category,
             notes: saved.notes
         )
-        self.init(frequency: Frequency(rawValue: saved.frequency) ?? .monthly, endDate: saved.endDate?.date(), first: template)
+        self.init(frequency: Frequency(rawValue: saved.frequency) ?? .monthly, endDate: saved.endDate?.start, first: template)
         anchorIndex = saved.anchorIndex
         nextIndex = saved.nextIndex
     }

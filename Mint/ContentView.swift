@@ -17,7 +17,7 @@ struct ContentView: View {
     /// `nil` in previews and some tests.
     @Environment(Storage.self) private var storage: Storage?
     @Query(sort: \Entry.createdAt) private var entries: [Entry]
-    @Query(sort: \BalanceAdjustment.day) private var adjustments: [BalanceAdjustment]
+    @Query(sort: \BalanceAdjustment.dayNumber) private var adjustments: [BalanceAdjustment]
     @AppStorage(SettingsKey.everydaySpending) private var expectsEverydaySpending = true
 
     /// Updated when the day changes, so scheduled entries become paid on their date.
@@ -72,6 +72,11 @@ struct ContentView: View {
             refreshToday()
         }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            refreshToday()
+        }
+        // Days start at another moment in another time zone, so everything is worked out again.
+        .onReceive(NotificationCenter.default.publisher(for: .NSSystemTimeZoneDidChange).receive(on: RunLoop.main)) { _ in
+            app.statsDay = nil
             refreshToday()
         }
         .onReceive(NotificationCenter.default.publisher(for: .NSUndoManagerDidUndoChange)) { _ in

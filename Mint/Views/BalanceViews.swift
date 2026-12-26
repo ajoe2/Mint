@@ -34,7 +34,7 @@ struct WelcomeView: View {
     @Environment(\.modelContext) private var context
 
     @State private var amountText = ""
-    @State private var asOf = Date.now
+    @State private var asOf = CalendarDay(.now)
     @FocusState private var isAmountFocused: Bool
 
     private var amountCents: Int? {
@@ -58,7 +58,7 @@ struct WelcomeView: View {
 
             BigAmountField(title: "Current balance", text: $amountText, isFocused: $isAmountFocused)
 
-            DatePicker("As of", selection: $asOf, in: ...Date.now, displayedComponents: .date)
+            DatePicker("As of", selection: $asOf.start, in: ...Date.now, displayedComponents: .date)
                 .fixedSize()
 
             HStack(spacing: 20) {
@@ -81,7 +81,7 @@ struct WelcomeView: View {
 
     private func finish() {
         guard let cents = amountCents else { return }
-        BalanceAdjustment.setStartingBalance(cents, on: asOf, in: context)
+        BalanceAdjustment.setStartingBalance(cents, on: asOf.start, in: context)
     }
 }
 
@@ -95,7 +95,8 @@ struct AdjustBalanceView: View {
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
     @State private var amountText: String
-    @State private var day: Date
+    /// Not a `Date`, so it stays put if the Mac changes time zone while this is open.
+    @State private var day: CalendarDay
     @FocusState private var isAmountFocused: Bool
 
     init(ledger: Ledger, entries: [Entry], adjustments: [BalanceAdjustment]) {
@@ -103,7 +104,7 @@ struct AdjustBalanceView: View {
         self.entries = entries
         self.adjustments = adjustments
         self._amountText = State(initialValue: Money.editingText(fromCents: ledger.currentBalance(entries)))
-        self._day = State(initialValue: ledger.today)
+        self._day = State(initialValue: CalendarDay(ledger.today, calendar: ledger.calendar))
     }
 
     private var amountCents: Int? {
@@ -112,12 +113,12 @@ struct AdjustBalanceView: View {
 
     /// Balances on or after the chosen day, which this one replaces.
     private var replaced: [BalanceAdjustment] {
-        adjustments.filter { ledger.day($0.day) >= ledger.day(day) }
+        adjustments.filter { ledger.day($0.day) >= ledger.day(day.start) }
     }
 
     /// What the new balance is compared against; the adjustment records the same number.
     private var previousCents: Int? {
-        BalanceAdjustment.previousCents(on: day, keeping: adjustments, entries: entries, ledger: ledger)
+        BalanceAdjustment.previousCents(on: day.start, keeping: adjustments, entries: entries, ledger: ledger)
     }
 
     var body: some View {
@@ -131,7 +132,7 @@ struct AdjustBalanceView: View {
 
             BigAmountField(title: "Bank balance", text: $amountText, isFocused: $isAmountFocused)
 
-            DatePicker("As of", selection: $day, in: ...ledger.today, displayedComponents: .date)
+            DatePicker("As of", selection: $day.start, in: ...ledger.today, displayedComponents: .date)
                 .fixedSize()
 
             VStack(spacing: 8) {
@@ -196,7 +197,7 @@ struct AdjustBalanceView: View {
 
     private func save() {
         guard let amountCents else { return }
-        BalanceAdjustment.record(amountCents, on: day, replacing: adjustments, entries: entries, ledger: ledger, in: context)
+        BalanceAdjustment.record(amountCents, on: day.start, replacing: adjustments, entries: entries, ledger: ledger, in: context)
         context.undoManager?.setActionName("Adjust Balance")
         context.saveNow()
         dismiss()
@@ -211,7 +212,7 @@ struct SettingsView: View {
     @Query(sort: \Entry.createdAt) private var entries: [Entry]
     /// Newest first.
     @Query(sort: [
-        SortDescriptor(\BalanceAdjustment.day, order: .reverse),
+        SortDescriptor(\BalanceAdjustment.dayNumber, order: .reverse),
         SortDescriptor(\BalanceAdjustment.createdAt, order: .reverse),
     ])
     private var adjustments: [BalanceAdjustment]

@@ -47,13 +47,34 @@ struct BackupFolder {
         try save(backup, as: "Before restoring, \(Self.stamp(backup.savedAt)).json")
     }
 
+    /// Copies the files of a database that's about to change form.
+    func saveBeforeUpdating(_ files: [URL], now: Date) throws {
+        let folder = try newFolder(named: "Before updating", now)
+        do {
+            for file in files {
+                try FileManager.default.copyItem(at: file, to: folder.appending(path: file.lastPathComponent))
+            }
+        } catch {
+            // Part of a database is no use, and could pass for all of it.
+            try? FileManager.default.removeItem(at: folder)
+            throw error
+        }
+    }
+
     /// Moves the files of a database Mint can't open in here, out of the way of a new one.
-    func moveIn(_ files: [URL], named name: String, now: Date = .now) throws {
-        let folder = url.appending(path: "\(name), \(Self.stamp(now))", directoryHint: .isDirectory)
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    func moveUnreadable(_ files: [URL], now: Date) throws {
+        let folder = try newFolder(named: "Data Mint couldn't open", now)
         for file in files {
             try FileManager.default.moveItem(at: file, to: folder.appending(path: file.lastPathComponent))
         }
+    }
+
+    /// Throws if it's already there, so nothing in it can be overwritten.
+    private func newFolder(named name: String, _ now: Date) throws -> URL {
+        let folder = url.appending(path: "\(name), \(Self.stamp(now))", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: false)
+        return folder
     }
 
     func removeAll() {

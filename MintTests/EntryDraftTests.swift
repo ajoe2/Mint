@@ -136,6 +136,21 @@ struct EntryDraftTests {
         #expect(entry.notes.isEmpty)
     }
 
+    /// Closing the status popover without changing anything mustn't leave something to undo.
+    @Test func knowsWhenTheDatesHaveChanged() {
+        let entry = Entry(kind: .spend, title: "Rent", amountCents: 1_500_00, date: nil, dueDate: day(2026, 10, 20))
+        var draft = EntryDraft(entry: entry, today: today)
+        #expect(!draft.changesDates(of: entry))
+        draft.setStatus(.scheduled, today: today)
+        #expect(draft.changesDates(of: entry))
+        draft.setStatus(.unpaid, today: today)
+        #expect(!draft.changesDates(of: entry))
+        draft.dueDate = day(2026, 10, 21)
+        #expect(draft.changesDates(of: entry))
+        draft.applyDates(to: entry)
+        #expect(entry.date == nil && entry.dueDate == day(2026, 10, 21) && !draft.changesDates(of: entry))
+    }
+
     @Test func roundTripsAnEntry() {
         let entry = Entry(kind: .investment, title: "Index fund", amountCents: 400_25, date: day(2026, 10, 20), dueDate: day(2026, 10, 25), category: "Retirement")
         let draft = EntryDraft(entry: entry, today: today)
@@ -150,18 +165,28 @@ struct EntryDraftTests {
         #expect(copy.kind == .investment)
     }
 
-    /// A date saved in another time zone isn't midnight here. Saving without touching it must
-    /// keep it exactly, or the entry moves a day.
-    @Test func unchangedDatesKeepTheirStoredValue() throws {
-        let storedElsewhere = try #require(Calendar.current.date(byAdding: .hour, value: 3, to: day(2026, 10, 20)))
-        let entry = Entry(kind: .spend, title: "Rent", amountCents: 1_500_00, date: storedElsewhere)
+    /// Editing an entry somewhere else must not move the dates you didn't touch, even if the Mac
+    /// changes time zone while the editor is open.
+    @Test func editingInAnotherTimeZoneKeepsTheDays() throws {
+        let entry = Entry(kind: .spend, title: "Rent", amountCents: 1_500_00, date: nil)
         var draft = EntryDraft(entry: entry, today: today)
-        draft.title = "Rent (new)"
-        draft.apply(to: entry)
-        #expect(entry.date == storedElsewhere)
-
-        draft.date = day(2026, 10, 22)
-        draft.apply(to: entry)
+        inTimeZone("America/New_York") {
+            entry.date = day(2026, 10, 20)
+            entry.dueDate = day(2026, 10, 25)
+            draft = EntryDraft(entry: entry, today: day(2026, 10, 15))
+            draft.title = "Rent (new)"
+        }
+        for zone in ["America/Los_Angeles", "Asia/Tokyo"] {
+            inTimeZone(zone) {
+                #expect(draft.date == day(2026, 10, 20), "\(zone)")
+                draft.apply(to: entry)
+                #expect(entry.date == day(2026, 10, 20) && entry.dueDate == day(2026, 10, 25), "\(zone)")
+            }
+        }
+        inTimeZone("Asia/Tokyo") {
+            draft.date = day(2026, 10, 22)
+            draft.apply(to: entry)
+        }
         #expect(entry.date == day(2026, 10, 22))
     }
 }

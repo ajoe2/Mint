@@ -12,8 +12,8 @@ import SwiftData
 /// The balance counts from the most recent one.
 @Model
 final class BalanceAdjustment {
-    /// The day the balance was entered for.
-    var day: Date = Date.now
+    /// `day` as stored: a `CalendarDay` number.
+    var dayNumber: Int = 0
     /// The balance that was entered.
     var amountCents: Int = 0
     /// The balance at the start of `day`, before entries already paid that day.
@@ -22,12 +22,21 @@ final class BalanceAdjustment {
     var previousCents: Int?
     var createdAt: Date = Date.now
 
+    /// Where `day` used to be stored. See `OldDates`.
+    @Attribute(originalName: "day") var oldDay: Date?
+
     init(day: Date, amountCents: Int, baseCents: Int, previousCents: Int? = nil) {
         self.day = day
         self.amountCents = amountCents
         self.baseCents = baseCents
         self.previousCents = previousCents
         self.createdAt = .now
+    }
+
+    /// The day the balance was entered for.
+    var day: Date {
+        get { CalendarDay(number: dayNumber).start }
+        set { dayNumber = CalendarDay(newValue).number }
     }
 
     var isStartingBalance: Bool { previousCents == nil }

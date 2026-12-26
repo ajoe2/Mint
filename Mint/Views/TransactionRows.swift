@@ -247,12 +247,8 @@ private struct StatusPopover: View {
 
     private func save() {
         guard entry.modelContext != nil, !entry.isDeleted else { return }
-        let dates = draft.storedDates(for: entry, calendar: ledger.calendar)
-        guard dates.date != entry.date || dates.dueDate != entry.dueDate else { return }
-        withAnimation(Motion.standard) {
-            entry.date = dates.date
-            entry.dueDate = dates.dueDate
-        }
+        guard draft.changesDates(of: entry) else { return }
+        withAnimation(Motion.standard) { draft.applyDates(to: entry) }
         context.undoManager?.setActionName("Change Status")
         context.saveNow()
     }

@@ -44,6 +44,8 @@ Start typing a name you've used before and Mint suggests it. Pick it with ↓ an
 
 Click an entry to edit it, click its status mark to change the status and dates, or right-click for **Mark as Paid Today**, **Duplicate** and **Delete**.
 
+Dates stay the same when you travel: a bill due on the 1st is due on the 1st in every time zone.
+
 **Repeating entries** (rent, paychecks, subscriptions) can repeat weekly, every 2 weeks, monthly, every 3 months or yearly, up to a year ahead. Editing or deleting one asks whether to change just that one or the ones after it too. Repeats already paid or due are left alone.
 
 ## Screens

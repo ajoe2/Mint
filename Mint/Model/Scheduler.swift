@@ -46,7 +46,7 @@ enum Scheduler {
     /// today stay as they are: paid ones are history, and unpaid ones already came due.
     static func updateThisAndFuture(_ entry: Entry, with draft: EntryDraft, in context: ModelContext, today: Date, calendar: Calendar = .current) {
         guard let series = entry.series else {
-            draft.apply(to: entry, calendar: calendar)
+            draft.apply(to: entry)
             return
         }
         let today = calendar.startOfDay(for: today)
@@ -62,7 +62,7 @@ enum Scheduler {
         var taken = Set(kept.compactMap { place(of: $0, in: series, calendar: calendar) })
         replaced.forEach(context.delete)
 
-        draft.apply(to: entry, calendar: calendar)
+        draft.apply(to: entry)
         entry.occurrenceIndex = entry.occurrenceIndex ?? pivotPlace
 
         guard let frequency = draft.frequency else {
@@ -77,7 +77,7 @@ enum Scheduler {
         let frequencyChanged = frequency != series.frequency
         let datesChanged = entry.date != oldDates.0 || entry.dueDate != oldDates.1
         series.frequency = frequency
-        series.endDate = draft.repeatEndDate(calendar: calendar)
+        series.endDate = draft.repeatEndDate
         series.copyTemplate(from: entry)
 
         // New frequency or dates make this occurrence the anchor later ones are measured from.
