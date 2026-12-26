@@ -21,7 +21,7 @@ enum Scheduler {
     /// Makes `first` occurrence 0 of a new series and creates the occurrences after it.
     static func startSeries(with first: Entry, frequency: Frequency, endDate: Date?, in context: ModelContext, today: Date, calendar: Calendar = .current) {
         let series = RecurringSeries(frequency: frequency, endDate: endDate, first: first)
-        context.insert(series)
+        context.add(series)
         first.series = series
         first.occurrenceIndex = 0
         series.createOccurrences(through: horizon(from: today, calendar: calendar), in: context, calendar: calendar)
@@ -30,7 +30,7 @@ enum Scheduler {
     /// Tops up every series to a year ahead. The user didn't do this, so it's kept out of Undo; if
     /// anything is added, Undo history is cleared, since undoing an older step could strand a new occurrence.
     static func extendAll(in context: ModelContext, today: Date, calendar: Calendar = .current) {
-        guard let all = try? context.fetch(FetchDescriptor<RecurringSeries>()), !all.isEmpty else { return }
+        guard let all = try? context.fetch(FetchDescriptor(predicate: RecurringSeries.notRemoved)), !all.isEmpty else { return }
         let undoManager = context.undoManager
         undoManager?.disableUndoRegistration()
         let limit = horizon(from: today, calendar: calendar)
@@ -53,14 +53,14 @@ enum Scheduler {
         let pivotPlace = place(of: entry, in: series, calendar: calendar)
         let pivotDay = primaryDay(of: entry, calendar: calendar) ?? today
         let oldDates = (entry.date, entry.dueDate)
-        let others = (series.entries ?? []).filter { $0 !== entry }
+        let others = series.occurrences.filter { $0 !== entry }
         let replaced = others.filter { other in
             isUpcoming(other, today: today, calendar: calendar)
                 && isLater(other, than: entry, place: pivotPlace, in: series, calendar: calendar)
         }
         let kept = others.filter { other in !replaced.contains { $0 === other } }
         var taken = Set(kept.compactMap { place(of: $0, in: series, calendar: calendar) })
-        replaced.forEach(context.delete)
+        replaced.forEach { context.remove($0) }
 
         draft.apply(to: entry)
         entry.occurrenceIndex = entry.occurrenceIndex ?? pivotPlace
@@ -70,7 +70,7 @@ enum Scheduler {
             entry.series = nil
             entry.occurrenceIndex = nil
             series.endDate = calendar.date(byAdding: .day, value: -1, to: pivotDay)
-            if kept.isEmpty { context.delete(series) }
+            if kept.isEmpty { context.remove(series) }
             return
         }
 
@@ -110,22 +110,22 @@ enum Scheduler {
     /// Deletes `entry` and every later occurrence that isn't paid yet, and ends the series.
     static func deleteThisAndFuture(_ entry: Entry, in context: ModelContext, today: Date, calendar: Calendar = .current) {
         guard let series = entry.series else {
-            context.delete(entry)
+            context.remove(entry)
             return
         }
         let today = calendar.startOfDay(for: today)
         let pivotPlace = place(of: entry, in: series, calendar: calendar)
         let pivotDay = primaryDay(of: entry, calendar: calendar) ?? today
-        let all = series.entries ?? []
+        let all = series.occurrences
         let doomed = all.filter { other in
             other === entry
                 || (!isPaid(other, today: today, calendar: calendar)
                     && isLater(other, than: entry, place: pivotPlace, in: series, calendar: calendar))
         }
-        doomed.forEach(context.delete)
+        doomed.forEach { context.remove($0) }
         series.endDate = calendar.date(byAdding: .day, value: -1, to: pivotDay)
         if all.count == doomed.count {
-            context.delete(series)
+            context.remove(series)
         }
     }
 

@@ -107,7 +107,7 @@ struct EntryEditor: View {
         }
         .confirmationDialog("Delete this repeating entry?", isPresented: $isChoosingDeleteScope, titleVisibility: .visible) {
             Button("Delete This Entry Only", role: .destructive) {
-                if let entry = editedEntry { context.delete(entry) }
+                if let entry = editedEntry { context.remove(entry) }
                 finish("Delete Entry")
             }
             Button("Delete This and Future Repeats", role: .destructive) {
@@ -236,7 +236,7 @@ struct EntryEditor: View {
         switch route {
         case .new, .newBill, .newRepeat, .duplicate:
             let entry = draft.makeEntry()
-            context.insert(entry)
+            context.add(entry)
             startSeriesIfRepeating(entry)
             finish()
 
@@ -283,7 +283,7 @@ struct EntryEditor: View {
         } else if entry.isRepeating {
             isChoosingDeleteScope = true
         } else {
-            context.delete(entry)
+            context.remove(entry)
             finish("Delete Entry")
         }
     }

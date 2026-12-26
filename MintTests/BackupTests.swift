@@ -40,20 +40,8 @@ final class BackupTests {
         try context.save()
     }
 
-    /// The backup with its repeats in order of name, since a store returns them in any order.
-    private func inOrder(_ backup: Backup) -> Backup {
-        var ordered = backup
-        let order = backup.repeats.indices.sorted { backup.repeats[$0].title < backup.repeats[$1].title }
-        ordered.repeats = order.map { backup.repeats[$0] }
-        for index in ordered.entries.indices {
-            ordered.entries[index].repeatIndex = backup.entries[index].repeatIndex.flatMap(order.firstIndex)
-        }
-        ordered.entries.sort { ($0.createdAt, $0.title) < ($1.createdAt, $1.title) }
-        return ordered
-    }
-
     private func names(in context: ModelContext) throws -> [String] {
-        try context.fetch(FetchDescriptor<Entry>()).map(\.title).sorted()
+        try context.fetch(FetchDescriptor(predicate: Entry.notRemoved)).map(\.title).sorted()
     }
 
     @Test func everythingComesBack() throws {
@@ -80,12 +68,12 @@ final class BackupTests {
         otherSettings.set(7, forKey: SettingsKey.reminderDaysBefore)
         try read.restore(into: other, defaults: otherSettings)
 
-        #expect(try inOrder(Backup(of: other, defaults: otherSettings, now: now)) == inOrder(backup))
+        #expect(try Backup(of: other, defaults: otherSettings, now: now).inOrder == backup.inOrder)
         #expect(otherSettings.object(forKey: SettingsKey.reminderDaysBefore) == nil)
         #expect(other.undoManager?.canUndo == false)
 
         // Repeats still work as repeats.
-        let lease = try #require(try other.fetch(FetchDescriptor<RecurringSeries>()).first { $0.frequency == .quarterly })
+        let lease = try #require(try other.fetch(FetchDescriptor(predicate: RecurringSeries.notRemoved)).first { $0.frequency == .quarterly })
         #expect(lease.entries?.count == 3)
         #expect(lease.endDate == day(2027, 6, 30))
     }
@@ -155,7 +143,7 @@ final class BackupTests {
         let copy = try Backup(data: Data(contentsOf: kept))
         #expect(copy == before)
         try storage.replaceEverything(with: copy, now: now.addingTimeInterval(60))
-        #expect(try inOrder(storage.backup(now: now)) == inOrder(before))
+        #expect(try storage.backup(now: now).inOrder == before.inOrder)
     }
 
     /// Repeats are filled in up to a year ahead of today, not of the day the backup was made.
@@ -169,7 +157,7 @@ final class BackupTests {
         try context.save()
 
         try storage.replaceEverything(with: Backup(of: context, defaults: testDefaults("backup-old-from")), now: day(2027, 6, 1))
-        let dates = try self.context(of: storage).fetch(FetchDescriptor<Entry>()).compactMap(\.date)
+        let dates = try self.context(of: storage).fetch(FetchDescriptor(predicate: Entry.notRemoved)).compactMap(\.date)
         #expect(dates.max() == day(2028, 6, 1))
         #expect(Set(dates).count == dates.count)
     }

@@ -209,9 +209,9 @@ struct SettingsView: View {
     @Environment(AppModel.self) private var app
     @Environment(Storage.self) private var storage
     @Environment(\.modelContext) private var context
-    @Query(sort: \Entry.createdAt) private var entries: [Entry]
+    @Query(filter: Entry.notRemoved, sort: \Entry.createdAt) private var entries: [Entry]
     /// Newest first.
-    @Query(sort: [
+    @Query(filter: BalanceAdjustment.notRemoved, sort: [
         SortDescriptor(\BalanceAdjustment.dayNumber, order: .reverse),
         SortDescriptor(\BalanceAdjustment.createdAt, order: .reverse),
     ])
@@ -224,7 +224,7 @@ struct SettingsView: View {
     /// "starting balance" or "manual adjustment", for the delete dialog. The balance can be
     /// replaced while the dialog is open, so check it still exists.
     private var pendingTitle: String {
-        guard let pendingDeletion, pendingDeletion.modelContext != nil else { return "balance" }
+        guard let pendingDeletion, !pendingDeletion.isGone else { return "balance" }
         return pendingDeletion.title.lowercased()
     }
 
@@ -254,14 +254,14 @@ struct SettingsView: View {
             titleVisibility: .visible
         ) {
             Button("Delete", role: .destructive) {
-                if let pendingDeletion, pendingDeletion.modelContext != nil {
+                if let pendingDeletion, !pendingDeletion.isGone {
                     BalanceAdjustment.delete(pendingDeletion, from: adjustments, in: context)
                 }
                 pendingDeletion = nil
             }
             Button("Cancel", role: .cancel) { pendingDeletion = nil }
         } message: {
-            Text(pendingDeletion?.modelContext != nil && pendingDeletion?.isStartingBalance == true
+            Text(pendingDeletion?.isGone == false && pendingDeletion?.isStartingBalance == true
                 ? "The next balance becomes your starting balance."
                 : "Your balance will count from the one before it.")
         }

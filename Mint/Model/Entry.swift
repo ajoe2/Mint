@@ -26,6 +26,8 @@ final class Entry {
     /// Position in its series (0 is the first). `nil` for one-offs and for occurrences made before
     /// this was stored.
     var occurrenceIndex: Int?
+    /// See `Removable`.
+    var isRemoved: Bool = false
 
     /// Where `date` and `dueDate` used to be stored. See `OldDates`.
     @Attribute(originalName: "date") var oldDate: Date?

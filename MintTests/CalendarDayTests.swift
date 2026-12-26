@@ -52,7 +52,7 @@ struct CalendarDayTests {
             BalanceAdjustment.setStartingBalance(1_000_00, on: day(2026, 12, 26), in: context)
             try context.save()
         }
-        let balance = try #require(try context.fetch(FetchDescriptor<BalanceAdjustment>()).first)
+        let balance = try #require(try context.fetch(FetchDescriptor(predicate: BalanceAdjustment.notRemoved)).first)
         for zone in ["America/Los_Angeles", "Pacific/Honolulu", "Asia/Tokyo", "Pacific/Auckland"] {
             try inTimeZone(zone) {
                 #expect(rent.date == day(2027, 1, 1) && rent.dueDate == day(2027, 1, 5), "\(zone)")
@@ -64,7 +64,7 @@ struct CalendarDayTests {
 
                 // Repeats added here fall on the same days as the ones added there.
                 Scheduler.extendAll(in: context, today: day(2027, 1, 20))
-                let dates = try context.fetch(FetchDescriptor<Entry>()).compactMap(\.dateNumber).sorted()
+                let dates = try context.fetch(FetchDescriptor(predicate: Entry.notRemoved)).compactMap(\.dateNumber).sorted()
                 #expect(dates == (1...12).map { 2027_00_01 + $0 * 100 }, "\(zone)")
             }
         }

@@ -21,6 +21,8 @@ final class BalanceAdjustment {
     /// What Mint showed for that day before the adjustment. `nil` for the starting balance.
     var previousCents: Int?
     var createdAt: Date = Date.now
+    /// See `Removable`.
+    var isRemoved: Bool = false
 
     /// Where `day` used to be stored. See `OldDates`.
     @Attribute(originalName: "day") var oldDay: Date?
@@ -80,9 +82,9 @@ final class BalanceAdjustment {
             previousCents: previousCents(on: day, keeping: existing, entries: entries, ledger: ledger)
         )
         for replaced in existing where ledger.day(replaced.day) >= day {
-            context.delete(replaced)
+            context.remove(replaced)
         }
-        context.insert(adjustment)
+        context.add(adjustment)
         return adjustment
     }
 
@@ -103,7 +105,7 @@ final class BalanceAdjustment {
         if sorted.first === adjustment, sorted.count > 1 {
             sorted[1].previousCents = nil
         }
-        context.delete(adjustment)
+        context.remove(adjustment)
         context.undoManager?.setActionName(actionName)
         context.saveNow()
     }

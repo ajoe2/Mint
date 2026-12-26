@@ -246,7 +246,7 @@ private struct StatusPopover: View {
     }
 
     private func save() {
-        guard entry.modelContext != nil, !entry.isDeleted else { return }
+        guard !entry.isGone else { return }
         guard draft.changesDates(of: entry) else { return }
         withAnimation(Motion.standard) { draft.applyDates(to: entry) }
         context.undoManager?.setActionName("Change Status")

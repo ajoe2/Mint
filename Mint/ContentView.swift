@@ -16,8 +16,8 @@ struct ContentView: View {
     @Environment(\.undoManager) private var undoManager
     /// `nil` in previews and some tests.
     @Environment(Storage.self) private var storage: Storage?
-    @Query(sort: \Entry.createdAt) private var entries: [Entry]
-    @Query(sort: \BalanceAdjustment.dayNumber) private var adjustments: [BalanceAdjustment]
+    @Query(filter: Entry.notRemoved, sort: \Entry.createdAt) private var entries: [Entry]
+    @Query(filter: BalanceAdjustment.notRemoved, sort: \BalanceAdjustment.dayNumber) private var adjustments: [BalanceAdjustment]
     @AppStorage(SettingsKey.everydaySpending) private var expectsEverydaySpending = true
 
     /// Updated when the day changes, so scheduled entries become paid on their date.

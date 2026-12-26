@@ -106,7 +106,7 @@ struct BalanceAdjustmentStoreTests {
 
     private func adjustments() throws -> [BalanceAdjustment] {
         try context.save()
-        return try context.fetch(FetchDescriptor<BalanceAdjustment>(sortBy: [SortDescriptor(\.dayNumber)]))
+        return try context.fetch(FetchDescriptor(predicate: BalanceAdjustment.notRemoved, sortBy: [SortDescriptor(\.dayNumber)]))
     }
 
     @Test func adjustingAnEarlierDayReplacesLaterBalances() throws {

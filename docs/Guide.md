@@ -42,7 +42,7 @@ New spending starts as paid today, so a purchase you've already made counts righ
 
 Start typing a name you've used before and Mint suggests it. Pick it with ↓ and Return, and its usual category fills in too.
 
-Click an entry to edit it, click its status mark to change the status and dates, or right-click for **Mark as Paid Today**, **Duplicate** and **Delete**.
+Click an entry to edit it, click its status mark to change the status and dates, or right-click for **Mark as Paid Today**, **Duplicate** and **Delete**. ⌘Z undoes your latest changes, deletions included, and ⇧⌘Z redoes them.
 
 Dates stay the same when you travel: a bill due on the 1st is due on the 1st in every time zone.
 

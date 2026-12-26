@@ -23,12 +23,12 @@ struct SchedulerTests {
 
     private func entries() throws -> [Entry] {
         try context.save()
-        return try context.fetch(FetchDescriptor<Entry>()).sorted { $0.sortDate < $1.sortDate }
+        return try context.fetch(FetchDescriptor(predicate: Entry.notRemoved)).sorted { $0.sortDate < $1.sortDate }
     }
 
     private func seriesCount() throws -> Int {
         try context.save()
-        return try context.fetchCount(FetchDescriptor<RecurringSeries>())
+        return try context.fetchCount(FetchDescriptor(predicate: RecurringSeries.notRemoved))
     }
 
     @discardableResult

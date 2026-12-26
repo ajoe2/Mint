@@ -150,8 +150,7 @@ enum EditorRoute: Hashable, Identifiable {
 
     /// False once the entry is deleted, e.g. by Undo while the editor is open.
     var isAvailable: Bool {
-        guard let entry else { return true }
-        return entry.modelContext != nil && !entry.isDeleted
+        entry?.isGone != true
     }
 }
 

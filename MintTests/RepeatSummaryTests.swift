@@ -25,7 +25,7 @@ struct RepeatSummaryTests {
     }
 
     private func repeats(today: Date = day(2026, 10, 15)) throws -> [RepeatSummary] {
-        let entries = try context.fetch(FetchDescriptor<Entry>()).map { LedgerEntry($0) }
+        let entries = try context.fetch(FetchDescriptor(predicate: Entry.notRemoved)).map { LedgerEntry($0) }
         return RepeatSummary.all(in: entries, ledger: Ledger(checkpoints: [], today: today))
     }
 
@@ -77,7 +77,7 @@ struct RepeatSummaryTests {
         Scheduler.deleteThisAndFuture(next, in: context, today: day(2026, 10, 15))
         #expect(try repeats().isEmpty)
         // What was already paid stays.
-        #expect(try context.fetch(FetchDescriptor<Entry>()).contains { $0.title == "Gym" })
+        #expect(try context.fetch(FetchDescriptor(predicate: Entry.notRemoved)).contains { $0.title == "Gym" })
     }
 
     /// Mar 1, 2027 to Mar 1, 2028 is 366 days, one more than most years.

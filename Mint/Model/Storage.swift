@@ -76,6 +76,7 @@ final class Storage {
             }
             let container = try ModelContainer(for: schema, configurations: [configuration])
             try OldDates.convert(in: container.mainContext)
+            container.mainContext.deleteRemoved()
             defaults.set(Self.format, forKey: SettingsKey.dataFormat)
             self.container = container
         } catch {
@@ -89,8 +90,8 @@ final class Storage {
     /// True before there's a balance or anything else to lose.
     var isEmpty: Bool {
         guard let context = container?.mainContext else { return true }
-        let balances = try? context.fetchCount(FetchDescriptor<BalanceAdjustment>())
-        let entries = try? context.fetchCount(FetchDescriptor<Entry>())
+        let balances = try? context.fetchCount(FetchDescriptor(predicate: BalanceAdjustment.notRemoved))
+        let entries = try? context.fetchCount(FetchDescriptor(predicate: Entry.notRemoved))
         return balances == 0 && entries == 0
     }
 
@@ -105,8 +106,8 @@ final class Storage {
     func spreadsheet() throws -> Data {
         guard let context = container?.mainContext else { throw CocoaError(.fileReadCorruptFile) }
         return try SpreadsheetExport.csv(
-            entries: context.fetch(FetchDescriptor<Entry>()),
-            balances: context.fetch(FetchDescriptor<BalanceAdjustment>()),
+            entries: context.fetch(FetchDescriptor(predicate: Entry.notRemoved)),
+            balances: context.fetch(FetchDescriptor(predicate: BalanceAdjustment.notRemoved)),
             ledger: Ledger(checkpoints: [], today: .now)
         )
     }

@@ -42,7 +42,7 @@ struct EntryActions {
     }
 
     func delete(_ entry: Entry) {
-        withAnimation(Motion.standard) { context.delete(entry) }
+        withAnimation(Motion.standard) { context.remove(entry) }
         context.undoManager?.setActionName("Delete Entry")
         context.saveNow()
     }

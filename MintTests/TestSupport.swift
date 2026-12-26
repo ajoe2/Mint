@@ -64,6 +64,21 @@ func testDefaults(_ name: String) -> UserDefaults {
     return defaults
 }
 
+extension Backup {
+    /// The same backup with everything in a set order, for comparing. A store returns its repeats
+    /// in any order.
+    var inOrder: Backup {
+        var ordered = self
+        let order = repeats.indices.sorted { (repeats[$0].title, repeats[$0].anchorIndex) < (repeats[$1].title, repeats[$1].anchorIndex) }
+        ordered.repeats = order.map { repeats[$0] }
+        for index in entries.indices {
+            ordered.entries[index].repeatIndex = entries[index].repeatIndex.flatMap { order.firstIndex(of: $0) }
+        }
+        ordered.entries.sort { ($0.createdAt, $0.title) < ($1.createdAt, $1.title) }
+        return ordered
+    }
+}
+
 extension Ledger {
     /// A ledger with just a starting balance.
     init(startingBalanceCents: Int, startDate: Date, today: Date) {

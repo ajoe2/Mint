@@ -40,7 +40,7 @@ final class PersistenceTests {
     /// What a relaunched app would find on disk.
     private func entriesOnDisk() throws -> [Entry] {
         let reopened = try ModelContainer(for: schema, configurations: ModelConfiguration(schema: schema, url: url))
-        return try ModelContext(reopened).fetch(FetchDescriptor<Entry>())
+        return try ModelContext(reopened).fetch(FetchDescriptor(predicate: Entry.notRemoved))
     }
 
     @Test func saveNowWritesImmediately() throws {

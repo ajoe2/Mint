@@ -30,6 +30,8 @@ final class RecurringSeries {
 
     @Relationship(deleteRule: .nullify, inverse: \Entry.series)
     var entries: [Entry]? = []
+    /// See `Removable`.
+    var isRemoved: Bool = false
 
     /// Where `anchorDate`, `anchorDueDate` and `endDate` used to be stored. See `OldDates`.
     @Attribute(originalName: "anchorDate") var oldAnchorDate: Date?
@@ -61,6 +63,11 @@ final class RecurringSeries {
     var endDate: Date? {
         get { endDateNumber.map { CalendarDay(number: $0).start } }
         set { endDateNumber = newValue.map { CalendarDay($0).number } }
+    }
+
+    /// The entries it's made, without the ones since removed.
+    var occurrences: [Entry] {
+        (entries ?? []).filter { !$0.isRemoved }
     }
 
     var frequency: Frequency {
@@ -105,7 +112,7 @@ final class RecurringSeries {
             through: limit,
             calendar: calendar
         )
-        var created = 0
+        var created: [Entry] = []
         for occurrence in upcoming {
             nextIndex = occurrence.index + 1
             if taken.contains(occurrence.index) { continue }
@@ -120,10 +127,9 @@ final class RecurringSeries {
                 notes: notes
             )
             entry.occurrenceIndex = occurrence.index
-            context.insert(entry)
-            entry.series = self
-            created += 1
+            created.append(entry)
         }
-        return created
+        context.add(created) { $0.series = self }
+        return created.count
     }
 }

@@ -36,6 +36,7 @@ Build into `build.noindex` (git-ignored) so Spotlight skips the build copies.
 - Store days as `CalendarDay` numbers, never as a `Date`, which is another day in another time zone. The models' `date`, `dueDate` and the like are when that day starts where the Mac is now.
 - When a model changes, raise `Storage.format`, so Mint copies people's data before converting it. Test with a database from the version before.
 - Saves happen right away (`saveNow`). There is no Save button except in the entry editor.
+- Add and delete with `context.add` and `context.remove`, and fetch with `notRemoved`. SwiftData can't undo a deletion once it's saved (see `Removable`).
 - People keep backup files for years, so old ones must still open. Only add optional fields to `Backup`, or raise its version and keep reading the old one.
 - Doc comments say what something is for, in plain words. Match the surrounding style.
 

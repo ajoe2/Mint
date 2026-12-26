@@ -131,10 +131,10 @@ struct KeyboardTests {
         // With the editor closed, Delete removes the selected entry.
         app.editor = nil
         RunLoop.main.run(until: .now + 1)
-        let before = try context.fetchCount(FetchDescriptor<Entry>())
+        let before = try context.fetchCount(FetchDescriptor(predicate: Entry.notRemoved))
         press("\u{7F}", 51)
-        #expect(try context.fetchCount(FetchDescriptor<Entry>()) == before - 1)
-        #expect(try context.fetch(FetchDescriptor<Entry>()).allSatisfy { $0.title != "Phone bill" })
+        #expect(try context.fetchCount(FetchDescriptor(predicate: Entry.notRemoved)) == before - 1)
+        #expect(try context.fetch(FetchDescriptor(predicate: Entry.notRemoved)).allSatisfy { $0.title != "Phone bill" })
 
         // Esc clears the selection, so Return does nothing.
         press("\u{1B}", 53)
@@ -168,7 +168,7 @@ struct KeyboardTests {
 
         // Delete ends it, and leaves what's paid and the other repeat alone.
         press("\u{7F}", 51)
-        let left = try context.fetch(FetchDescriptor<Entry>())
+        let left = try context.fetch(FetchDescriptor(predicate: Entry.notRemoved))
         #expect(left.filter { $0.title == "Rent" }.map(\.date) == [ledger.addingDays(-3, to: ledger.today)])
         #expect(left.count { $0.title == "Music" } > 1)
     }

@@ -100,7 +100,7 @@ extension Backup {
     init(of context: ModelContext, defaults: UserDefaults, now: Date = .now) throws {
         savedAt = now
 
-        let series = try context.fetch(FetchDescriptor<RecurringSeries>())
+        let series = try context.fetch(FetchDescriptor(predicate: RecurringSeries.notRemoved))
         repeats = series.map { series in
             SavedRepeat(
                 frequency: series.frequencyRaw,
@@ -118,7 +118,7 @@ extension Backup {
         }
 
         let places = Dictionary(uniqueKeysWithValues: series.enumerated().map { ($1.persistentModelID, $0) })
-        entries = try context.fetch(FetchDescriptor<Entry>(sortBy: [SortDescriptor(\.createdAt)])).map { entry in
+        entries = try context.fetch(FetchDescriptor(predicate: Entry.notRemoved, sortBy: [SortDescriptor(\.createdAt)])).map { entry in
             SavedEntry(
                 kind: entry.kindRaw,
                 title: entry.title,
@@ -133,7 +133,7 @@ extension Backup {
             )
         }
 
-        balances = try context.fetch(FetchDescriptor<BalanceAdjustment>(sortBy: [SortDescriptor(\.createdAt)])).map { balance in
+        balances = try context.fetch(FetchDescriptor(predicate: BalanceAdjustment.notRemoved, sortBy: [SortDescriptor(\.createdAt)])).map { balance in
             SavedBalance(
                 day: CalendarDay(number: balance.dayNumber),
                 amountCents: balance.amountCents,

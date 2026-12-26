@@ -159,7 +159,7 @@ final class ReminderCenter: NSObject, UNUserNotificationCenterDelegate {
     /// The entry a reminder points to, or `nil` if it's since been deleted.
     private func entry(forKey key: String) -> Entry? {
         guard let id = Reminder.entryID(forKey: key) else { return nil }
-        var descriptor = FetchDescriptor<Entry>(predicate: #Predicate { $0.persistentModelID == id })
+        var descriptor = FetchDescriptor<Entry>(predicate: #Predicate { $0.persistentModelID == id && !$0.isRemoved })
         descriptor.fetchLimit = 1
         return try? storage.container?.mainContext.fetch(descriptor).first
     }
