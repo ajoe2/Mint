@@ -16,16 +16,17 @@ struct ContentView: View {
     @Environment(\.undoManager) private var undoManager
     @Query(sort: \Entry.createdAt) private var entries: [Entry]
     @Query(sort: \BalanceAdjustment.day) private var adjustments: [BalanceAdjustment]
+    @AppStorage(SettingsKey.everydaySpending) private var expectsEverydaySpending = true
 
     /// Updated when the day changes, so scheduled entries become paid on their date.
     @State private var today = Calendar.current.startOfDay(for: .now)
 
     var body: some View {
         @Bindable var app = app
-        let ledger = Ledger(checkpoints: adjustments.map(\.checkpoint), today: today)
         // Copied once per change to the data. Switching tabs and searching happen in `MainView`,
         // so they don't redo this.
         let items = entries.map { LedgerEntry($0) }
+        let ledger = ledger(for: items)
 
         Group {
             // With no balance yet, the welcome screen fills the window. It isn't a sheet, so it
@@ -84,6 +85,15 @@ struct ContentView: View {
             Scheduler.extendAll(in: modelContext, today: today)
         }
         .schedulesReminders(for: items, ledger: ledger)
+    }
+
+    /// The balances, and a forecast that counts everyday spending unless that's off in Settings.
+    private func ledger(for items: [LedgerEntry]) -> Ledger {
+        var ledger = Ledger(checkpoints: adjustments.map(\.checkpoint), today: today)
+        if expectsEverydaySpending {
+            ledger.weeklyEverydayCents = ledger.usualWeekOfEverydaySpending(items)
+        }
+        return ledger
     }
 
     private func refreshToday() {

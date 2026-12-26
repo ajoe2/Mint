@@ -195,7 +195,7 @@ struct AdjustBalanceView: View {
     }
 }
 
-/// The Settings window: the balance, reminders, and a way to start over.
+/// The Settings window: the balance, the forecast, reminders, and a way to start over.
 struct SettingsView: View {
     @Environment(AppModel.self) private var app
     @Environment(\.modelContext) private var context
@@ -206,6 +206,7 @@ struct SettingsView: View {
         SortDescriptor(\BalanceAdjustment.createdAt, order: .reverse),
     ])
     private var adjustments: [BalanceAdjustment]
+    @AppStorage(SettingsKey.everydaySpending) private var expectsEverydaySpending = true
 
     @State private var pendingDeletion: BalanceAdjustment?
     @State private var isConfirmingReset = false
@@ -225,6 +226,7 @@ struct SettingsView: View {
         @Bindable var app = app
         Form {
             balanceSection
+            forecastSection
             ReminderSettingsSection()
             Section {
                 LabeledContent {
@@ -303,6 +305,19 @@ struct SettingsView: View {
             }
         } header: {
             Text("Balance")
+        }
+    }
+
+    /// Whether the forecast counts everyday spending, and how much that is.
+    private var forecastSection: some View {
+        let weekly = ledger.usualWeekOfEverydaySpending(entries)
+        return Section("Forecast") {
+            Toggle(isOn: $expectsEverydaySpending) {
+                Text("Everyday spending")
+                Text(weekly > 0
+                    ? "Expect about \(Money.rounded(weekly)) a week, going by your last \(Ledger.everydayWeeks) weeks."
+                    : "Starts once you've added purchases for \(Ledger.everydayMinimumWeeks) weeks.")
+            }
         }
     }
 

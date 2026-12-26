@@ -15,6 +15,9 @@ protocol LedgerItem {
     var date: Date? { get }
     var dueDate: Date? { get }
     var category: String { get }
+    /// When it was added to Mint.
+    var createdAt: Date { get }
+    var isRepeating: Bool { get }
 }
 
 extension LedgerItem {
@@ -47,6 +50,16 @@ struct ForecastStep<Item: LedgerItem> {
     var day: Date
     /// The projected balance right after this entry.
     var balanceAfter: Int
+}
+
+/// What can be spent now without the balance dropping below a limit before more money comes in.
+struct FreeToSpend<Item: LedgerItem> {
+    /// Never negative.
+    var cents: Int
+    /// The lowest the balance is expected to get until then.
+    var lowest: BalancePoint
+    /// The money that comes in next. `nil` if none is expected, and then it's the next four weeks.
+    var refill: ForecastStep<Item>?
 }
 
 struct Totals: Equatable {
@@ -107,11 +120,16 @@ struct Ledger: Equatable {
     static let comingUpDays = 28
     /// Unpaid entries due within this many days are due soon.
     static let dueSoonDays = 7
+    /// How many weeks back everyday spending is worked out from, and how many it takes to tell.
+    static let everydayWeeks = 8
+    static let everydayMinimumWeeks = 3
 
     /// Oldest first. Never empty.
     let checkpoints: [BalanceCheckpoint]
     let today: Date
     let calendar: Calendar
+    /// What the forecast sets aside each week for everyday spending. 0 leaves it out.
+    var weeklyEverydayCents = 0
     /// The start of tomorrow, and of the day after the due-soon window. Comparing dates against
     /// these is much cheaper than finding the start of each entry's day.
     private let tomorrow: Date
@@ -148,6 +166,15 @@ struct Ledger: Equatable {
     /// day so it works where daylight saving time starts at midnight.
     func addingDays(_ days: Int, to date: Date) -> Date {
         day(calendar.date(byAdding: .day, value: days, to: day(date)) ?? date)
+    }
+
+    /// How many days after today `date` is. Counts days on the calendar, not hours, so it works
+    /// where daylight saving time starts at midnight.
+    private func daysAhead(of date: Date) -> Int {
+        guard let start = calendar.ordinality(of: .day, in: .era, for: today),
+              let end = calendar.ordinality(of: .day, in: .era, for: date)
+        else { return 0 }
+        return end - start
     }
 
     // MARK: - Status
@@ -218,8 +245,9 @@ struct Ledger: Equatable {
         return amountCents - paidThatDay
     }
 
-    /// Pending entries in the order they're expected, each with the balance right after it.
-    /// Entries with no dates are left out, since there's no telling when they'll happen.
+    /// Pending entries in the order they're expected, each with the balance right after it, less
+    /// everyday spending until then. Entries with no dates are left out, since there's no telling
+    /// when they'll happen.
     func forecast<Item: LedgerItem>(_ items: [Item]) -> [ForecastStep<Item>] {
         // Each entry's fields are read once, not on every comparison.
         let pending = items.compactMap { item in
@@ -234,14 +262,14 @@ struct Ledger: Equatable {
         var balance = currentBalance(items)
         return ordered.map { step in
             balance += step.signed
-            return ForecastStep(item: step.item, day: step.day, balanceAfter: balance)
+            return ForecastStep(item: step.item, day: step.day, balanceAfter: balance - everydayCents(through: step.day))
         }
     }
 
     /// End-of-day balances from `start` through `end`. Days up to today are actual; days from today
-    /// on are projected. Today appears twice: as it is, and with today's pending entries (such as
-    /// overdue bills) counted. A checkpoint resets the balance on its day. Days before the first
-    /// checkpoint are worked out backward from it.
+    /// on are projected, less everyday spending until then. Today appears twice: as it is, and with
+    /// today's pending entries (such as overdue bills) counted. A checkpoint resets the balance on
+    /// its day. Days before the first checkpoint are worked out backward from it.
     func dailyBalances<Item: LedgerItem>(_ items: [Item], from start: Date, through end: Date) -> [BalancePoint] {
         let origin = checkpoints[0].day
         let first = day(start)
@@ -301,10 +329,12 @@ struct Ledger: Equatable {
         // When the range starts after today, entries expected before it still count.
         var projected = currentBalance(items) + pending.filter { $0.key < projectionStart }.values.reduce(0, +)
         current = projectionStart
+        var ahead = daysAhead(of: projectionStart)
         while current <= last {
             projected += pending[current] ?? 0
-            points.append(BalancePoint(day: current, cents: projected, isProjected: true))
+            points.append(BalancePoint(day: current, cents: projected - everydayCents(days: ahead), isProjected: true))
             current = addingDays(1, to: current)
+            ahead += 1
         }
         return points
     }
@@ -312,6 +342,59 @@ struct Ledger: Equatable {
     /// The lowest projected balance among `points`, from today on, and the first day it happens.
     func lowestBalance(in points: [BalancePoint]) -> BalancePoint? {
         points.filter { $0.isProjected && $0.day >= today }.min { $0.cents < $1.cents }
+    }
+
+    /// What's free to spend above `limit`: the room left at the balance's lowest point in the next
+    /// four weeks, and on until money comes in after it. `forecast` and `points` are this ledger's,
+    /// with the points starting by today.
+    func freeToSpend<Item: LedgerItem>(_ forecast: [ForecastStep<Item>], points: [BalancePoint], limit: Int) -> FreeToSpend<Item>? {
+        let fourWeeks = addingDays(Self.comingUpDays, to: today)
+        guard let end = points.last?.day, let low = lowestBalance(in: points.filter({ $0.day <= fourWeeks })) else { return nil }
+        let refill = forecast.first { $0.item.kind.isInflow && $0.day > low.day && $0.day <= end }
+        // Bills and everyday spending can take it lower still before that money arrives.
+        let lowest = refill.flatMap { refill in lowestBalance(in: points.filter { $0.day < refill.day }) } ?? low
+        // The forecast counts late money as coming in today, but it can't be spent until it's here.
+        let notHereYet = forecast.prefix { $0.day == today }.filter(\.item.kind.isInflow).reduce(0) { $0 + $1.item.amountCents }
+        return FreeToSpend(cents: max(lowest.cents - notHereYet - limit, 0), lowest: lowest, refill: refill)
+    }
+
+    // MARK: - Everyday spending
+
+    /// Paid spending Mint wasn't told about ahead of time, such as groceries and gas: not a repeat
+    /// or a bill with a due date, and not added before the day it was paid.
+    func isEverydaySpending(_ item: some LedgerItem) -> Bool {
+        guard item.kind == .spend, item.dueDate == nil, let date = item.date, date < tomorrow, !item.isRepeating else { return false }
+        return item.createdAt >= day(date)
+    }
+
+    /// Everyday spending in a usual week: the average of the last eight, leaving out the highest
+    /// and the lowest so one big purchase doesn't count as a habit. 0 until there are three weeks
+    /// to go by. Weeks end yesterday, since today isn't over.
+    func usualWeekOfEverydaySpending<Item: LedgerItem>(_ items: [Item]) -> Int {
+        let starts = (1...Self.everydayWeeks).map { addingDays(-7 * $0, to: today) }
+        var weeks = Array(repeating: 0, count: starts.count)
+        var first = today
+        for item in items where isEverydaySpending(item) {
+            guard let date = item.date, date < today else { continue }
+            first = min(first, date)
+            if let week = starts.firstIndex(where: { date >= $0 }) {
+                weeks[week] += item.amountCents
+            }
+        }
+        // Weeks from before anything was added say nothing about a usual one.
+        let known = starts.prefix { $0 >= day(first) }.count
+        guard known >= Self.everydayMinimumWeeks else { return 0 }
+        let usual = weeks.prefix(known).sorted().dropFirst().dropLast()
+        return usual.reduce(0, +) / usual.count
+    }
+
+    /// Everyday spending the forecast expects from tomorrow through the end of `date`.
+    func everydayCents(through date: Date) -> Int {
+        weeklyEverydayCents == 0 ? 0 : everydayCents(days: daysAhead(of: date))
+    }
+
+    private func everydayCents(days: Int) -> Int {
+        weeklyEverydayCents * max(days, 0) / 7
     }
 
     // MARK: - Statistics

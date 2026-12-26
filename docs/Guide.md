@@ -13,6 +13,12 @@ When Mint and your bank disagree, click **Adjust…** next to your balance on th
 
 Adjustments show in Transactions as **Manual adjustment**, and don't count as income or spending.
 
+## Free to spend
+
+The Overview leads with what you can spend now without your balance dropping below your low-balance limit before money next comes in. It allows for every bill until then, and for everyday spending. Money that's late doesn't count until you mark it received.
+
+**Everyday spending** is what you don't add ahead of time, like groceries and gas. Mint works out a usual week from your last 8, leaving out the highest and the lowest so one big purchase doesn't skew it, and takes it off the forecast day by day. It starts once you've added purchases for three weeks, and you can turn it off in Settings.
+
 ## Entries
 
 | Kind       | Effect on balance |
@@ -40,7 +46,7 @@ Click an entry to edit it, click its status mark to change the status and dates,
 
 ## Screens
 
-- **Overview:** your balance (with **Adjust…** to match your bank), where it'll be in four weeks, its lowest point ahead, and a chart from a month ago to three months out, dotted where it's projected and red below your low-balance limit. Hover over the chart to see the balance on any day, compared with today's. Below: **Overdue** entries, **Coming up** in the next four weeks with your balance after each, and **This month**.
+- **Overview:** what's free to spend, your balance (with **Adjust…** to match your bank), where it'll be in four weeks, and a chart from a month ago to three months out, dotted where it's projected and red below your low-balance limit. The ring marks its lowest point ahead. Hover over the chart to see the balance on any day, compared with today's. Below: **Overdue** entries, **Coming up** in the next four weeks with your balance after each, and **This month**.
 - **Transactions:** everything in one list: overdue, coming up, undated, then past months. Filter by kind at the top; adjustments show under **All**.
 - **Statistics:** totals by kind, net, and spending by category for any month or year, or all time, plus money in and out for the last 12 months. **‹** and **›** go to earlier and later months or years.
 
@@ -65,8 +71,8 @@ Everything works from the keyboard. **Help → Keyboard Shortcuts** (⌘?) lists
 
 ## Reminders
 
-Mint sends a notification before anything unpaid is due (a day ahead unless you change it), and the day after if it's still unpaid. Click one to open the entry, or use its **Mark Paid** button. It also warns you before your balance is expected to drop below your limit ($0 by default). Notifications arrive even when Mint isn't open; macOS asks for permission the first time.
+Mint sends a notification before anything unpaid is due (a day ahead unless you change it), and the day after if it's still unpaid. Click one to open the entry, or use its **Mark Paid** button. It also warns you once before your balance is expected to drop below your limit ($0 by default). Notifications arrive even when Mint isn't open; macOS asks for permission the first time.
 
 ## Settings
 
-Settings (⌘,) shows your balance with **Adjust…**, and under **History** your starting balance and every adjustment, so you can delete a mistake. It also turns each kind of reminder on or off, sets the low-balance limit and when reminders arrive: how many days ahead, and at what time. **Reset…** erases everything and can't be undone.
+Settings (⌘,) shows your balance with **Adjust…**, and under **History** your starting balance and every adjustment, so you can delete a mistake. It also turns everyday spending in the forecast and each kind of reminder on or off, sets the low-balance limit and when reminders arrive: how many days ahead, and at what time. **Reset…** erases everything and can't be undone.

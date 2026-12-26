@@ -40,6 +40,11 @@ enum Money {
         return (String(text[..<range.lowerBound]), String(text[range.lowerBound...]))
     }
 
+    /// "$96", to the nearest dollar, for estimates.
+    static func rounded(_ cents: Int) -> String {
+        decimal(fromCents: cents).formatted(.currency(code: currencyCode).precision(.fractionLength(0)))
+    }
+
     /// "$1.2K" style labels for chart axes.
     static func compact(_ dollars: Double) -> String {
         dollars.formatted(.currency(code: currencyCode).notation(.compactName).precision(.significantDigits(1...3)))

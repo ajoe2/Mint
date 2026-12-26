@@ -107,6 +107,61 @@ struct LedgerTests {
         #expect(ledger.lowestBalance(in: points) == lowest)
     }
 
+    /// What's free to spend from `items`, with the balance at $1,000.
+    private func free(_ items: [TestItem], limit: Int = 0, weekly: Int = 0) throws -> FreeToSpend<TestItem> {
+        var ledger = ledger
+        ledger.weeklyEverydayCents = weekly
+        let points = ledger.dailyBalances(items, from: ledger.addingDays(-30, to: ledger.today), through: ledger.addingDays(90, to: ledger.today))
+        return try #require(ledger.freeToSpend(ledger.forecast(items), points: points, limit: limit))
+    }
+
+    @Test func freeToSpendIsTheRoomLeftBeforePayday() throws {
+        let bill = TestItem(kind: .spend, amountCents: 300_00, date: day(2026, 10, 20))
+        let payday = TestItem(kind: .income, amountCents: 2_000_00, date: day(2026, 10, 30))
+        let result = try free([bill, payday])
+        #expect(result.cents == 700_00)
+        #expect(result.refill?.day == day(2026, 10, 30))
+        #expect(result.lowest.day == day(2026, 10, 20))
+
+        #expect(try free([bill, payday], limit: 500_00).cents == 200_00)
+        #expect(try free([bill, payday], limit: 800_00).cents == 0)
+        // $70 a week for the two weeks before payday.
+        let everyday = try free([bill, payday], weekly: 70_00)
+        #expect(everyday.cents == 700_00 - 140_00)
+        #expect(everyday.lowest.day == day(2026, 10, 29))
+    }
+
+    /// Money that comes in just before a bigger bill isn't free.
+    @Test func freeToSpendLooksPastAPaydayThatWontCoverTheBills() throws {
+        let payday = TestItem(kind: .income, amountCents: 500_00, date: day(2026, 10, 16))
+        let rent = TestItem(kind: .spend, amountCents: 1_400_00, date: day(2026, 11, 1))
+        let nextPayday = TestItem(kind: .income, amountCents: 500_00, date: day(2026, 11, 6))
+        let result = try free([payday, rent, nextPayday])
+        #expect(result.cents == 100_00)
+        #expect(result.refill?.day == day(2026, 11, 6))
+    }
+
+    @Test func freeToSpendRunsUntilMoneyComesIn() throws {
+        // Payday is after the four weeks, and so is a bill before it.
+        let payday = TestItem(kind: .income, amountCents: 2_000_00, date: day(2026, 11, 20))
+        let bill = TestItem(kind: .spend, amountCents: 400_00, date: day(2026, 11, 18))
+        let result = try free([bill, payday], weekly: 7_00)
+        #expect(result.cents == 1_000_00 - 400_00 - 35_00)
+        #expect(result.lowest.day == day(2026, 11, 19))
+
+        // With nothing coming in, or not for months, it's the next four weeks.
+        #expect(try free([bill], weekly: 7_00).cents == 1_000_00 - 28_00)
+        let bonus = TestItem(kind: .income, amountCents: 2_000_00, date: day(2027, 6, 1))
+        #expect(try free([bill, bonus], weekly: 7_00).refill == nil)
+        #expect(try free([]).cents == 1_000_00)
+    }
+
+    @Test func lateMoneyIsntFreeUntilItArrives() throws {
+        let invoice = TestItem(kind: .income, amountCents: 800_00, date: nil, dueDate: day(2026, 10, 1))
+        let bill = TestItem(kind: .spend, amountCents: 300_00, date: nil, dueDate: day(2026, 10, 10))
+        #expect(try free([invoice, bill]).cents == 700_00)
+    }
+
     @Test func totalsIncludeHistoryButNotPending() {
         let totals = ledger.totals(all)
         #expect(totals.income == 2_000_00)

@@ -31,6 +31,8 @@ enum Theme {
     static let thumb = dynamic(light: .white, dark: NSColor(white: 0.38, alpha: 1))
     /// Row divider inset, so dividers start after the icon.
     static let rowDividerInset: CGFloat = 60
+    /// One width for every row's amount, so what comes before it lines up down the list. Fits six figures.
+    static let rowAmountWidth: CGFloat = 108
 
     // Status text: red unpaid, amber scheduled, green paid. Deeper than the system fills in light
     // mode so small type stays readable.
@@ -149,20 +151,42 @@ struct TitledSection<Accessory: View, Content: View>: View {
     }
 }
 
-/// Rows stacked on one card, with a hairline between them.
-struct RowCard<Item, ID: Hashable, Row: View>: View {
+/// The hairline between two rows.
+struct RowDivider: View {
+    var body: some View {
+        Divider().padding(.leading, Theme.rowDividerInset)
+    }
+}
+
+/// Rows stacked on one card, with a hairline between them, and room for one more below that
+/// isn't like the rest.
+struct RowCard<Item, ID: Hashable, Row: View, Footer: View>: View {
     let items: [Item]
     let id: KeyPath<Item, ID>
-    @ViewBuilder let row: (Item) -> Row
+    let row: (Item) -> Row
+    let footer: Footer
+
+    init(
+        items: [Item],
+        id: KeyPath<Item, ID>,
+        @ViewBuilder row: @escaping (Item) -> Row,
+        @ViewBuilder footer: () -> Footer = { EmptyView() }
+    ) {
+        self.items = items
+        self.id = id
+        self.row = row
+        self.footer = footer()
+    }
 
     var body: some View {
         VStack(spacing: 0) {
             ForEach(items, id: id) { item in
                 if item[keyPath: id] != items.first?[keyPath: id] {
-                    Divider().padding(.leading, Theme.rowDividerInset)
+                    RowDivider()
                 }
                 row(item)
             }
+            footer
         }
         .card(padding: 0)
         .clipShape(.rect(cornerRadius: Theme.cardRadius, style: .continuous))
@@ -214,15 +238,19 @@ struct MoneyText: View {
     let cents: Int
     var size: CGFloat = 34
     var showPlus = false
+    /// Turn off for an estimate, which isn't exact to the cent.
+    var showsCents = true
 
     var body: some View {
         let parts = Money.displayParts(cents, showPlus: showPlus)
         HStack(alignment: .firstTextBaseline, spacing: 0) {
             Text(parts.whole)
                 .font(.system(size: size, weight: .bold, design: .rounded))
-            Text(parts.fraction)
-                .font(.system(size: size * 0.55, weight: .semibold, design: .rounded))
-                .opacity(0.6)
+            if showsCents {
+                Text(parts.fraction)
+                    .font(.system(size: size * 0.55, weight: .semibold, design: .rounded))
+                    .opacity(0.6)
+            }
         }
         .monospacedDigit()
         // The digits roll to a new amount.

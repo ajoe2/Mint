@@ -24,9 +24,6 @@ struct EntryRowView<Trailing: View>: View {
     @State private var isHovering = false
     @State private var isShowingStatusAlone = false
 
-    /// Room for amounts up to six figures.
-    private static var amountWidth: CGFloat { 108 }
-
     init(entry: Entry, ledger: Ledger, balanceAfter: Int? = nil, @ViewBuilder trailing: () -> Trailing = { EmptyView() }) {
         self.entry = entry
         self.ledger = ledger
@@ -99,11 +96,12 @@ struct EntryRowView<Trailing: View>: View {
                         .font(.caption)
                         .monospacedDigit()
                         .foregroundStyle(balanceAfter < 0 ? Theme.unpaidText : Color.secondary)
-                        .help("Your balance after this")
+                        .help(ledger.weeklyEverydayCents > 0
+                            ? "Your balance after this, less everyday spending until then"
+                            : "Your balance after this")
                 }
             }
-            // One width for every amount, so the status marks line up down the list.
-            .frame(minWidth: Self.amountWidth, alignment: .trailing)
+            .frame(minWidth: Theme.rowAmountWidth, alignment: .trailing)
             trailing
         }
         .padding(.horizontal, 14)

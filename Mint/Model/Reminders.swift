@@ -48,6 +48,8 @@ struct Reminder: Equatable {
     var entryKey: String?
     var kind: EntryKind?
 
+    var isLowBalance: Bool { entryKey == nil }
+
     /// A string that identifies an entry, so a notification can find it later.
     static func key(for id: PersistentIdentifier) -> String {
         let encoder = JSONEncoder()
@@ -107,21 +109,33 @@ enum ReminderPlanner {
         ]
     }
 
+    /// Leaves out what's already been sent. The day a low balance is expected can move from one plan
+    /// to the next, since everyday spending is an estimate, so `warned` says when each one's
+    /// reminder was set to arrive. Once it has, it isn't sent again.
+    static func unsent(_ plan: [Reminder], warned: [String: Date], now: Date) -> [Reminder] {
+        plan.filter { $0.date > now && (warned[$0.id] ?? .distantFuture) > now }
+    }
+
     /// One for each time the projected balance crosses below the limit.
     private static func lowBalanceReminders(_ entries: [LedgerEntry], ledger: Ledger, settings: ReminderSettings) -> [Reminder] {
         let limit = settings.limitCents
-        let points = ledger.dailyBalances(entries, from: ledger.today, through: ledger.addingDays(lookAheadDays, to: ledger.today))
+        let points = ledger
+            .dailyBalances(entries, from: ledger.today, through: ledger.addingDays(lookAheadDays, to: ledger.today))
+            .filter(\.isProjected)
         var previous = ledger.currentBalance(entries)
         var reminders: [Reminder] = []
-        for point in points where point.isProjected {
+        for (index, point) in points.enumerated() {
             if point.cents < limit && previous >= limit {
+                // Named after the day it's back above the limit, usually a payday, because that
+                // stays the same from plan to plan.
+                let recovery = points[index...].first { $0.cents >= limit }?.day
                 let remindDay = ledger.addingDays(-settings.daysBefore, to: point.day)
                 var body = "Your balance is expected to drop to \(Money.format(point.cents)) \(when(point.day, seenFrom: remindDay, calendar: ledger.calendar))."
                 if limit != 0 {
                     body += " That's below your \(Money.format(limit)) limit."
                 }
                 reminders.append(Reminder(
-                    id: "low-balance-\(stamp(point.day, calendar: ledger.calendar))",
+                    id: "low-balance-\(recovery.map { "until-" + stamp($0, calendar: ledger.calendar) } ?? "ongoing")",
                     date: time(settings, on: remindDay, calendar: ledger.calendar),
                     title: "Low balance ahead",
                     body: body

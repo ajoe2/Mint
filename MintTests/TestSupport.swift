@@ -16,6 +16,9 @@ struct TestItem: LedgerItem {
     var date: Date?
     var dueDate: Date? = nil
     var category: String = ""
+    /// Added after it was paid, unless a test says otherwise.
+    var createdAt: Date = .distantFuture
+    var isRepeating = false
 }
 
 /// Midnight at the start of the given day in the current calendar.

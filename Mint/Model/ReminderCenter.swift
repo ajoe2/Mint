@@ -52,12 +52,20 @@ final class ReminderCenter: NSObject, UNUserNotificationCenterDelegate {
         center.removeDeliveredNotifications(withIdentifiers: delivered.filter { !planned.contains($0) })
         center.removeAllPendingNotificationRequests()
 
-        let now = Date.now
-        let upcoming = plan.filter { $0.date > now }.prefix(Self.maximumScheduled)
+        let defaults = AppEnvironment.defaults
+        // Forget low balances no longer ahead, so a later one gets its own reminder.
+        var warned = (defaults.dictionary(forKey: SettingsKey.lowBalanceWarnings) as? [String: Date] ?? [:])
+            .filter { planned.contains($0.key) }
+        defaults.set(warned, forKey: SettingsKey.lowBalanceWarnings)
+        let upcoming = ReminderPlanner.unsent(plan, warned: warned, now: .now).prefix(Self.maximumScheduled)
         guard !upcoming.isEmpty, await isAllowed(), !Task.isCancelled else { return }
         for reminder in upcoming {
             do {
                 try await center.add(request(for: reminder))
+                if reminder.isLowBalance {
+                    warned[reminder.id] = reminder.date
+                    defaults.set(warned, forKey: SettingsKey.lowBalanceWarnings)
+                }
             } catch {
                 logger.error("Couldn't schedule a reminder: \(error.localizedDescription)")
             }

@@ -141,12 +141,18 @@ enum EditorRoute: Hashable, Identifiable {
 /// Keys for the settings kept in UserDefaults.
 enum SettingsKey {
     static let statsPeriod = "statsPeriod"
+    static let everydaySpending = "everydaySpending"
     static let dueDateReminders = "dueDateReminders"
     static let lowBalanceReminders = "lowBalanceReminders"
     static let lowBalanceLimit = "lowBalanceLimit"
     static let reminderDaysBefore = "reminderDaysBefore"
     static let reminderTime = "reminderTime"
+    /// Not a setting: when the reminder for each low balance ahead was set to arrive.
+    static let lowBalanceWarnings = "lowBalanceWarnings"
 
-    /// Every setting, for erasing them all.
-    static let all = [statsPeriod, dueDateReminders, lowBalanceReminders, lowBalanceLimit, reminderDaysBefore, reminderTime]
+    /// Everything kept, for erasing it all.
+    static let all = [
+        statsPeriod, everydaySpending, dueDateReminders, lowBalanceReminders, lowBalanceLimit, reminderDaysBefore,
+        reminderTime, lowBalanceWarnings,
+    ]
 }

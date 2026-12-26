@@ -9,7 +9,11 @@ import Foundation
 
 /// Short, friendly date labels.
 enum DayText {
-    /// "Today", "Tomorrow", "Yesterday", "Oct 10", or "Oct 10, 2025" outside the current year.
+    /// Dates coming up within this many days don't need their year.
+    private static let nearDays = 180
+
+    /// "Today", "Tomorrow", "Yesterday", "Oct 10", or "Oct 10, 2025" outside the current year,
+    /// unless it's coming up soon.
     static func short(_ date: Date, today: Date, calendar: Calendar = .current) -> String {
         let day = calendar.startOfDay(for: date)
         let base = calendar.startOfDay(for: today)
@@ -19,19 +23,19 @@ enum DayText {
         case 1: return "Tomorrow"
         case -1: return "Yesterday"
         default:
-            if calendar.isDate(day, equalTo: base, toGranularity: .year) {
+            if (0...nearDays).contains(offset) || calendar.isDate(day, equalTo: base, toGranularity: .year) {
                 return date.formatted(.dateTime.month(.abbreviated).day())
             }
             return date.formatted(.dateTime.month(.abbreviated).day().year())
         }
     }
 
-    /// Like `short`, but adds the weekday for other days this year: "Thu, Oct 9".
+    /// Like `short`, but adds the weekday when the year is left out: "Thu, Oct 9".
     static func relative(_ date: Date, today: Date, calendar: Calendar = .current) -> String {
         let day = calendar.startOfDay(for: date)
         let base = calendar.startOfDay(for: today)
         let offset = calendar.dateComponents([.day], from: base, to: day).day ?? 0
-        guard abs(offset) > 1, calendar.isDate(day, equalTo: base, toGranularity: .year) else {
+        guard abs(offset) > 1, (0...nearDays).contains(offset) || calendar.isDate(day, equalTo: base, toGranularity: .year) else {
             return short(date, today: today, calendar: calendar)
         }
         return date.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day())

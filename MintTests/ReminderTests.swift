@@ -75,7 +75,7 @@ struct ReminderTests {
         let reminders = plan(bill, balance: 100_00, settings: settings)
 
         #expect(reminders.count == 1)
-        #expect(reminders.first?.id == "low-balance-2026-10-09")
+        #expect(reminders.first?.id == "low-balance-ongoing")
         #expect(reminders.first?.date == at(day(2026, 10, 8), 9))
         #expect(reminders.first?.title == "Low balance ahead")
         #expect(reminders.first?.body == "Your balance is expected to drop to \(Money.format(-50_00)) tomorrow.")
@@ -92,7 +92,7 @@ struct ReminderTests {
 
         settings.limitCents = 500_00
         let reminders = plan(bill, settings: settings)
-        #expect(reminders.map(\.id) == ["low-balance-2026-10-09"])
+        #expect(reminders.map(\.id) == ["low-balance-ongoing"])
         #expect(reminders.first?.body.hasSuffix("That's below your \(Money.format(500_00)) limit.") == true)
 
         // $400 is left, which is above this limit.
@@ -109,9 +109,38 @@ struct ReminderTests {
         var settings = ReminderSettings.standard
         settings.dueDates = false
 
-        #expect(plan(entries, balance: 100_00, settings: settings).map(\.id) == ["low-balance-2026-10-09", "low-balance-2026-10-20"])
+        #expect(plan(entries, balance: 100_00, settings: settings).map(\.id) == ["low-balance-until-2026-10-12", "low-balance-ongoing"])
         // Already below the limit, so the only warning is for the dip after the paycheck.
-        #expect(plan(entries, balance: -10_00, settings: settings).map(\.id) == ["low-balance-2026-10-20"])
+        #expect(plan(entries, balance: -10_00, settings: settings).map(\.id) == ["low-balance-ongoing"])
+    }
+
+    /// Everyday spending is an estimate, so the day a low balance is expected moves as real
+    /// spending comes in under or over it. That mustn't send the same warning again every day.
+    @Test func warnsOnceAsTheEstimateMoves() throws {
+        let entries = try saved([Entry(kind: .income, title: "Paycheck", amountCents: 5_000_00, date: day(2026, 10, 16))])
+            .map { LedgerEntry($0) }
+        var settings = ReminderSettings.standard
+        settings.dueDates = false
+        func warning(on today: Date) throws -> Reminder {
+            var ledger = Ledger(startingBalanceCents: 100_00, startDate: today, today: today)
+            ledger.weeklyEverydayCents = 140_00
+            let plan = ReminderPlanner.plan(entries: entries, ledger: ledger, settings: settings)
+            #expect(plan.count == 1)
+            return try #require(plan.first)
+        }
+
+        // At $20 a day, $100 runs out on the sixth day. Then nothing's spent for five days.
+        let first = try warning(on: day(2026, 10, 2))
+        let later = try warning(on: day(2026, 10, 7))
+        #expect(first.date == at(day(2026, 10, 7), 9))
+        #expect(later.date == at(day(2026, 10, 12), 9))
+        #expect(first.id == "low-balance-until-2026-10-16" && later.id == first.id)
+
+        let warned = [first.id: first.date]
+        #expect(ReminderPlanner.unsent([later], warned: warned, now: at(day(2026, 10, 7), 8)) == [later])
+        #expect(ReminderPlanner.unsent([later], warned: warned, now: at(day(2026, 10, 7), 10)).isEmpty)
+        #expect(ReminderPlanner.unsent([later], warned: [:], now: at(day(2026, 10, 7), 10)) == [later])
+        #expect(ReminderPlanner.unsent([first], warned: [:], now: at(day(2026, 10, 7), 10)).isEmpty)
     }
 
     @Test func plansAreStableAndInOrder() throws {

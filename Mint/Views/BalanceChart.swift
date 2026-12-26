@@ -14,7 +14,7 @@ import SwiftUI
 struct BalanceChart: View {
     let points: [BalancePoint]
     let ledger: Ledger
-    /// The lowest point ahead, marked with a ring. Its amount is on the line above the chart.
+    /// The lowest point ahead, marked with a ring.
     var lowest: BalancePoint?
     /// The low-balance limit. Once the balance dips below it, a rule marks it.
     var limit = 0
