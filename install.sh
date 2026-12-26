@@ -14,6 +14,7 @@ is_running() {
     pgrep -f "$INSTALLED_APP/Contents/MacOS/Mint" > /dev/null
 }
 
+# Without CLANG_COVERAGE_MAPPING=NO, the scheme builds in test coverage, which makes the app bigger.
 echo "Building Mint…"
 xcodebuild \
     -project Mint.xcodeproj \
@@ -22,6 +23,7 @@ xcodebuild \
     -destination 'generic/platform=macOS' \
     -derivedDataPath "$BUILD_DIR" \
     -quiet \
+    CLANG_COVERAGE_MAPPING=NO \
     build
 
 was_running=false
